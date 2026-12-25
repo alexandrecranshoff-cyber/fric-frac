@@ -166,6 +166,7 @@ namespace FricFrac.Ui
         public void AddLog(string rich)
         {
             var l = Ui.Text(rich, 17, Ui.Ink);
+            l.style.flexShrink = 0;
             logLines.Add(l);
             while (logLines.childCount > 40) logLines.RemoveAt(0);
             // Les lignes anciennes pâlissent.
@@ -366,6 +367,15 @@ namespace FricFrac.Ui
                 tagLayer.Add(l); tagLabels.Add(l);
             }
             var panel = root.panel;
+            // Les étiquettes ne passent jamais sous un panneau de l'interface (fiches, horloge, carnet, aide).
+            var covers = new List<Rect>();
+            foreach (var child in game.Children())
+            {
+                if (child == tagLayer || child.pickingMode == PickingMode.Ignore || child.resolvedStyle.display == DisplayStyle.None || child.resolvedStyle.opacity < 0.05f) continue;
+                var r = child.worldBound;
+                if (r.width > 1700 && r.height > 900) continue;
+                covers.Add(new Rect(r.x - 12, r.y - 34, r.width + 24, r.height + 40));
+            }
             for (int i = 0; i < tagLabels.Count; i++)
             {
                 var l = tagLabels[i];
@@ -373,6 +383,7 @@ namespace FricFrac.Ui
                 var sp = Cam.WorldToScreenPoint(tags[i].World);
                 if (sp.z <= 0) { Ui.Show(l, false); continue; }
                 var p = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(sp.x, Screen.height - sp.y));
+                if (HelpOpen || covers.Exists(r => r.Contains(p))) { Ui.Show(l, false); continue; }
                 Ui.Show(l, true);
                 l.text = Ui.Fr(tags[i].Text);
                 l.style.color = tags[i].Color;
@@ -385,7 +396,7 @@ namespace FricFrac.Ui
 
         void BuildHelp()
         {
-            helpPanel = Ui.WoodPanel(30);
+            helpPanel = Ui.WoodPanel(30, 1f);
             helpPanel.style.position = Position.Absolute; helpPanel.style.width = 760;
             helpPanel.style.left = new Length(50, LengthUnit.Percent); helpPanel.style.marginLeft = -380; helpPanel.style.top = 140;
             game.Add(helpPanel);

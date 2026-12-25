@@ -47,6 +47,9 @@ namespace FricFrac.View
             GoHome();
         }
 
+        /// Place la caméra d'un coup, sans glissement du zoom.
+        public void Snap(Vector3 target, float angle, float tilt, float zoom) { Target = target; Angle = angle; Tilt = tilt; Zoom = goalZoom = zoom; Refresh(); }
+
         public void GoHome() { Target = home.t; Angle = home.a; Tilt = home.tilt; Zoom = goalZoom = home.z; Refresh(); }
 
         public void Shake(float amount) => shake = Mathf.Max(shake, amount);

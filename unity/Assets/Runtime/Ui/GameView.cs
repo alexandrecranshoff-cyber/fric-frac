@@ -27,6 +27,9 @@ namespace FricFrac.Ui
         static readonly Dictionary<Status, string> StatusNames = new Dictionary<Status, string>
         { { Status.Ko, "assommé" }, { Status.Dead, "mort" }, { Status.Arrested, "pris" }, { Status.Escaped, "sorti" } };
 
+        /// Accorde un participe ou un adjectif au voleur (la Chatte : prise, sortie, assommée…).
+        static string Agree(Pawn p, string word) => p != null && p.Name.StartsWith("la ") && word != "" && !word.EndsWith("e") ? word + "e" : word;
+
         Main main;
         GameData data;
         public GameState State;
@@ -110,17 +113,17 @@ namespace FricFrac.Ui
         IEnumerator Opening(List<Ev> events)
         {
             // Vue d'ensemble de la villa, puis la caméra descend vers la grille.
-            cam.Angle = -18f; cam.Tilt = 1.6f; cam.Zoom = 34f; cam.Target = Geo.W(villa.Middle()); cam.Refresh();
+            cam.Snap(Geo.W(villa.Middle()), -18f, 1.6f, 34f);
             Refresh();
             busy = true;
-            if (autoTurns == 0 && !Main.Has("vite"))
+            if (autoTurns == 0 && !Main.Has("vite") && Main.Arg("vitrine") == "" && Main.Arg("capture") == "")
             {
                 hud.Banner("Neuilly, une heure du matin", Ui.Accent, 2.2f);
                 yield return new WaitForSeconds(1.2f);
                 if (!PlayerPrefs.HasKey("aide_vue")) { PlayerPrefs.SetInt("aide_vue", 1); hud.ShowHelp(true); }
             }
             cam.SetHome(Geo.World(new Cell(13, 20)), 0f, 1.0f, 17f);
-            cam.Angle = -18f; cam.Tilt = 1.6f; cam.Zoom = 34f; cam.Target = Geo.W(villa.Middle()); cam.Refresh();
+            cam.Snap(Geo.W(villa.Middle()), -18f, 1.6f, 34f);
             yield return SweepHome(1.6f);
             yield return Play(events);
             AfterPlay();
@@ -133,9 +136,7 @@ namespace FricFrac.Ui
             for (float t = 0; t <= 1f; t += Mathf.Min(Time.unscaledDeltaTime, 0.05f) / time)
             {
                 float s = t * t * (3 - 2 * t);
-                cam.Angle = Mathf.Lerp(a0, 0f, s); cam.Tilt = Mathf.Lerp(t0, 1.0f, s); cam.Zoom = Mathf.Lerp(z0, 17f, s);
-                cam.Target = Vector3.Lerp(p0, goal, s);
-                cam.Refresh();
+                cam.Snap(Vector3.Lerp(p0, goal, s), Mathf.Lerp(a0, 0f, s), Mathf.Lerp(t0, 1.0f, s), Mathf.Lerp(z0, 17f, s));
                 yield return null;
             }
             cam.GoHome();
@@ -530,7 +531,7 @@ namespace FricFrac.Ui
             {
                 if (mode == "tour_de_role" && t.Player != viewer && t != current) { }
                 var gear = string.Join(", ", t.Equipment.Select(i => data.Item(i).S("nom")));
-                var status = StatusNames.TryGetValue(t.Status, out var s) ? s : "";
+                var status = Agree(t, StatusNames.TryGetValue(t.Status, out var s) ? s : "");
                 if (status == "" && t.SkipsTurn) status = "passe son tour";
                 if (status == "" && t.Status == Status.Outside) status = "";
                 list.Add(new CardInfo
@@ -684,7 +685,7 @@ namespace FricFrac.Ui
                     break;
                 case "leave":
                     hud.AddLog($"<color=#d9a441>{Cap(p.Name)} quitte la propriété avec son butin.</color>");
-                    hud.Banner($"{Cap(p.Name)} est sorti", Ui.Accent);
+                    hud.Banner($"{Cap(p.Name)} est {Agree(p, "sorti")}", Ui.Accent);
                     Sound.Play("butin", -4f);
                     yield return new WaitForSeconds(0.6f);
                     pieces.SetStatus(p.Id, Status.Escaped);
@@ -761,7 +762,7 @@ namespace FricFrac.Ui
                 {
                     var g = State.GetPawn(e.Int("guard"));
                     pieces.Face(g.Id, pieces.PositionOf(p.Id));
-                    hud.Banner($"{Cap(p.Name)} est repéré !", Ui.Danger);
+                    hud.Banner($"{Cap(p.Name)} est {Agree(p, "repéré")} !", Ui.Danger);
                     Sound.Play("sifflet", -3f);
                     hud.AddLog($"<color=#d8553f>Le garde {g.Name} a vu {p.Name}.</color>");
                     yield return new WaitForSeconds(0.6f);
@@ -779,7 +780,7 @@ namespace FricFrac.Ui
                 {
                     var target = State.GetPawn(e.Int("target"));
                     var res = e.Str("result");
-                    var result = res == "ok" ? "manqué" : res == "ko" ? "assommé" : "tué";
+                    var result = res == "ok" ? "manqué" : Agree(target, res == "ko" ? "assommé" : "tué");
                     var detail = e.Int("gap") + e.Int("armor") > 0 ? $" ({e.RollAt("roll").Total} − {e.Int("gap") + e.Int("armor")})" : "";
                     StartCoroutine(pieces.Gesture(p, "ouvrir_porte", 0.8f));
                     yield return hud.ShowDice(e.RollAt("roll").Faces, $"{Cap(PawnName(p))} frappe {PawnName(target)}", Cap(result) + detail);
@@ -879,18 +880,18 @@ namespace FricFrac.Ui
             var guard = e.Int("guard") >= 0 ? State.GetPawn(e.Int("guard")) : null;
             bool seen = openBoard || pieces.IsVisible(p.Id);
             // Contrôle du défaut de la version Godot : un voleur vu ne doit pas avoir disparu avant d'être pris.
-            Debug.Log($"FRICFRAC arrestation de {p.Name} : montré {pieces.IsVisible(p.Id)}, case montrée {pieces.Display[p.Id].Pos}, garde {(guard != null ? pieces.Display[guard.Id].Pos.ToString() : "-")}");
+            Debug.Log($"FRICFRAC arrestation ({p.Name}) : montré {pieces.IsVisible(p.Id)}, case montrée {pieces.Display[p.Id].Pos}, garde {(guard != null ? pieces.Display[guard.Id].Pos.ToString() : "-")}");
             if (seen) Focus(p, 0.35f);
             if (guard != null)
             {
                 pieces.Face(guard.Id, pieces.PositionOf(p.Id));
                 pieces.Face(p.Id, pieces.PositionOf(guard.Id));
             }
-            hud.Banner($"{Cap(p.Name)} est pris !", Ui.Danger, 2.2f);
+            hud.Banner($"{Cap(p.Name)} est {Agree(p, "pris")} !", Ui.Danger, 2.2f);
             Sound.Play("coup", -4f);
             Sound.Play("sifflet", -6f);
             cam.Shake(0.1f);
-            hud.AddLog($"<color=#d8553f>{Cap(p.Name)} est arrêté, son butin est perdu.</color>");
+            hud.AddLog($"<color=#d8553f>{Cap(p.Name)} est {Agree(p, "arrêté")}, son butin est perdu.</color>");
             if (pieces.Actors.TryGetValue(p.Id, out var a) && a.Has("aux_aguets")) a.Play("aux_aguets");
             yield return new WaitForSeconds(1.1f);
             pieces.SetStatus(p.Id, Status.Arrested);
@@ -937,13 +938,13 @@ namespace FricFrac.Ui
             overlay.Clear(Overlay.Reach);
             Sound.Ambience(false);
             Sound.Music("menu");
-            hud.SetActions(new List<ActionInfo>());
+            hud.SetActions(new List<ActionInfo>()); hud.SetHint("");
             var lines = new List<(string, float, bool)> { ("Fin du casse", 52, true) };
             var ranking = Fence.Ranking(State);
             foreach (var r in ranking)
             {
                 var t = State.GetPawn(r.Id);
-                var fate = StatusNames.TryGetValue(t.Status, out var f) ? f : "";
+                var fate = Agree(t, StatusNames.TryGetValue(t.Status, out var f) ? f : "");
                 var line = $"<b>{Cap(t.Name)}</b> ({fate}) : {Ui.Money(r.Total)} F";
                 if (t.Status == Status.Escaped && r.Goods > 0)
                     line += $"   <color=#6e5c45>argent {Ui.Money(r.Cash)} F, objets {Ui.Money(r.Goods)} F divisés par {r.Divisor}</color>";
@@ -1119,7 +1120,9 @@ namespace FricFrac.Ui
                 yield break;
             }
             bool onBoard = thief.Status == Status.Active && !State.Plan.IsWall(thief.Pos);
-            var goal = new Cell(13, 12);
+            // Chaque voleur vise une aile différente : ouest, centre, est.
+            var goals = new[] { new Cell(5, 11), new Cell(13, 9), new Cell(21, 11) };
+            var goal = goals[State.Thieves().IndexOf(thief) % goals.Length];
             if (entries.Count > 0 && !(onBoard && reach.Count > 0))
             {
                 var best = entries.Keys.OrderBy(c => Hex.Distance(c, goal)).First();
@@ -1151,7 +1154,9 @@ namespace FricFrac.Ui
         /// Plateau ouvert, meubles découverts un sur deux : gros plans des pièces, puis quitte.
         IEnumerator Showcase(string folder)
         {
-            yield return new WaitForSeconds(4f);
+            yield return new WaitForSeconds(1f);
+            while (busy) yield return null;
+            yield return new WaitForSeconds(1f);
             int k = 0;
             foreach (var f in State.Furniture) { f.Revealed = k % 2 == 0 || f.Type == "lit"; if (k % 5 == 0) f.Emptied = true; k++; }
             Refresh();
@@ -1162,11 +1167,13 @@ namespace FricFrac.Ui
                 var cells = State.Plan.Cells().Where(c => State.Plan.Char(c).ToString() == key).ToList();
                 if (cells.Count == 0) continue;
                 var mid = cells.Aggregate(Vector3.zero, (a, c) => a + Geo.World(c)) / cells.Count;
-                cam.Angle = 25f * (shot % 3 - 1); cam.Tilt = 1.2f; cam.Zoom = 9f; cam.Target = mid; cam.Refresh();
+                cam.Snap(mid, 25f * (shot % 3 - 1), 1.2f, 11f);
+                Debug.Log($"FRICFRAC vitrine {key} : zoom {cam.Zoom}, cible {mid}, caméra {cam.transform.position}");
                 yield return new WaitForSeconds(1.2f);
+                Debug.Log($"FRICFRAC vitrine {key} après : zoom {cam.Zoom}, cible {cam.Target}, caméra {cam.transform.position}");
                 yield return Main.Capture(Path.Combine(folder, $"piece_{shot++:00}_{key}.png"));
             }
-            cam.Angle = 0; cam.Tilt = 1.1f; cam.Zoom = 30f; cam.Target = Geo.W(villa.Middle()); cam.Refresh();
+            cam.Snap(Geo.W(villa.Middle()), 0f, 1.1f, 30f);
             yield return new WaitForSeconds(1f);
             yield return Main.Capture(Path.Combine(folder, "ensemble.png"));
             main.QuitGame();

@@ -179,7 +179,8 @@ namespace FricFrac.Ui
                 else if (over) c = new Color(1.15f, 1.12f, 1.05f);
                 b.style.unityBackgroundImageTintColor = c;
                 b.style.translate = new Translate(0, down ? 2 : 0);
-                b.style.color = b.enabledSelf ? Sepia : new Color(0.25f, 0.2f, 0.15f, 0.7f);
+                b.style.color = b.enabledSelf ? new Color(0.11f, 0.065f, 0.03f) : new Color(0.22f, 0.17f, 0.12f, 0.85f);
+                b.style.textShadow = new TextShadow { offset = new Vector2(0, 1), blurRadius = 0, color = new Color(1f, 0.92f, 0.7f, b.enabledSelf ? 0.55f : 0.25f) };
             }
             b.RegisterCallback<PointerEnterEvent>(_ => { over = true; Paint(); if (b.enabledSelf) View.Sound.Play("tiroir", -26f, 0.2f); });
             b.RegisterCallback<PointerLeaveEvent>(_ => { over = false; down = false; Paint(); });

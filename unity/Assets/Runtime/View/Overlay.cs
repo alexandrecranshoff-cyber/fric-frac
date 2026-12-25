@@ -32,7 +32,7 @@ namespace FricFrac.View
                 if (kv.Key == Fog)
                 {
                     mat = new Material(Shader.Find("FricFrac/Fog") ?? Shader.Find("FricFrac/Overlay"));
-                    mat.SetColor("_Color", new Color(0.012f, 0.018f, 0.045f, 0.93f));
+                    mat.SetColor("_Color", new Color(0.02f, 0.03f, 0.07f, 0.8f));
                 }
                 else mat = Mats.Overlay(Color.white, kv.Value.queue);
                 var node = Mats.Node(kv.Key, go.transform, null, mat, false);
