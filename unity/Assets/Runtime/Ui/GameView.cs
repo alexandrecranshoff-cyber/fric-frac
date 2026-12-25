@@ -109,7 +109,7 @@ namespace FricFrac.Ui
             round = 0;
             Sound.Music(State.Alarm ? "alerte" : "nuit");
             Sound.Ambience(true);
-            if (autoTurns > 0) Time.timeScale = Main.Has("lent") ? 2f : 8f;
+            if (autoTurns > 0) Time.timeScale = Main.Arg("vitesse") != "" ? float.Parse(Main.Arg("vitesse"), System.Globalization.CultureInfo.InvariantCulture) : Main.Has("lent") ? 2f : 8f;
         }
 
         IEnumerator Opening(List<Ev> events)
@@ -777,6 +777,8 @@ namespace FricFrac.Ui
                 case "seen":
                 {
                     var g = State.GetPawn(e.Int("guard"));
+                    // On montre la scène : le voleur repéré et le garde qui l'a vu.
+                    cam.Focus(Vector3.Lerp(pieces.PositionOf(p.Id), pieces.PositionOf(g.Id), 0.5f), 0.35f);
                     pieces.Face(g.Id, pieces.PositionOf(p.Id));
                     hud.Banner($"{Cap(p.Name)} est {Agree(p, "repéré")} !", Ui.Danger);
                     Sound.Play("sifflet", -3f);
@@ -882,6 +884,9 @@ namespace FricFrac.Ui
             pieces.ShowGhost(g.Id, to, false);
             if (shown)
             {
+                // Un garde visible qui sort du cadre : la caméra le suit, pour qu'on ne perde pas sa ronde.
+                var view = UnityEngine.Camera.main != null ? UnityEngine.Camera.main.WorldToViewportPoint(Geo.World(to)) : new Vector3(0.5f, 0.5f, 1f);
+                if (view.z > 0 && (view.x < 0.12f || view.x > 0.78f || view.y < 0.12f || view.y > 0.85f)) cam.Focus(Geo.World(to), 0.4f);
                 pieces.SetVisible(g, true);
                 Sound.StartSteps(1000 + g.Id, "pas_garde", run ? 0f : -5f);
                 yield return pieces.GuardStep(g, to, run, true);

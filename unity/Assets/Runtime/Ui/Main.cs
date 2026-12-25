@@ -56,6 +56,7 @@ namespace FricFrac.Ui
 
         void Start()
         {
+            Film.StartIfAsked(gameObject);
             BuildNight();
             Villa = VillaView.Create(transform, new VillaPlan(Data.Villa));
             Overlay = Overlay.Create(transform, Villa.Outline);
@@ -202,6 +203,9 @@ namespace FricFrac.Ui
             var dir = Path.GetDirectoryName(file);
             if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
             var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            // Deux captures dans la même image (film et photo) : la seconde revient vide, on réessaie.
+            for (int i = 0; i < 5 && tex == null; i++) { yield return null; yield return new WaitForEndOfFrame(); tex = ScreenCapture.CaptureScreenshotAsTexture(); }
+            if (tex == null) { Debug.LogWarning("FRICFRAC capture impossible " + file); yield break; }
             File.WriteAllBytes(file, tex.EncodeToPNG());
             Destroy(tex);
             Debug.Log("FRICFRAC capture " + file);
