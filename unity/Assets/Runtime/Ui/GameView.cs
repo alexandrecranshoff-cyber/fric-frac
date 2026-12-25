@@ -690,6 +690,7 @@ namespace FricFrac.Ui
                     bool ok = e.Str("result") == "ok";
                     yield return hud.ShowDice(e.RollAt("roll").Faces, $"{Cap(p.Name)} saute", ok ? "Réception sans mal" : "Mauvaise chute : sonné deux tours");
                     hud.AddLog($"{Cap(p.Name)} saute dans le jardin{(ok ? "" : " et se fait mal")}.");
+                    Advise("jardin", "Les cases éclairées sont à votre portée : une case, un point d'action. Approchez-vous d'une porte ou d'une fenêtre de la villa pour la forcer.");
                     break;
                 }
                 case "gate":
@@ -747,7 +748,7 @@ namespace FricFrac.Ui
                     var entry = (JObj)e["entry"];
                     var text = LootEntryText(entry);
                     bool gain = entry.S("effet") == "butin";
-                    if (gain) Sound.Play("butin");
+                    if (gain) { Sound.Play("butin"); Advise("butin", "Butin en poche ! Ressortez par le mur ou la grille avant l'aube pour le garder : un voleur pris perd tout ce qu'il porte."); }
                     var roll = e.RollAt("roll");
                     if (autoFolder != "" && autoVisited.Add("des")) StartCoroutine(SnapLater("des", 0.85f));
                     yield return hud.ShowDice(roll.Faces, $"Butin : {roll.Total}", gain ? $"<color=#d9a441>{text}</color>" : text);
@@ -775,6 +776,7 @@ namespace FricFrac.Ui
                 case "ronde":
                     yield return hud.ShowDice(e.RollAt("roll").Faces, "La ronde commence", "Les gardes partent chacun dans sa direction");
                     hud.AddLog("Un voleur est entré : les gardes commencent leur ronde.");
+                    Advise("ronde", "Les gardes font leur ronde. S'ils entrent dans la pièce d'un voleur, ils le voient et le poursuivent jusqu'à l'arrêter. Écoutez leurs pas : leur silhouette bleue marque leur dernière place connue.");
                     break;
                 case "guard_turn":
                     if (openBoard || pieces.IsVisible(p.Id)) hud.AddLog($"Le garde {p.Name} change de direction (dé {e.RollAt("roll").Total}).");
@@ -788,6 +790,7 @@ namespace FricFrac.Ui
                     pieces.Face(g.Id, pieces.PositionOf(p.Id));
                     int gid = g.Id;
                     hud.Exclaim(() => pieces.PositionOf(gid));
+                    Advise("repere", "Repéré ! Fuyez vers le mur d'enceinte, le seul refuge, ou attaquez le garde quand il vous rejoint.");
                     if (autoFolder != "" && autoVisited.Add("repere")) StartCoroutine(SnapLater("repere", 0.3f));
                     hud.Banner($"{Cap(p.Name)} est {Agree(p, "repéré")} !", Ui.Danger);
                     Sound.Play("sifflet", -3f);
@@ -857,8 +860,22 @@ namespace FricFrac.Ui
             node.position = goal;
         }
 
+        /// Conseil de la première partie : chacun n'est montré qu'une fois (gardé dans les réglages du joueur).
+        void Advise(string key, string text)
+        {
+            if (Main.Arg("vitrine") != "" || (Main.Arg("capture") != "" && autoFolder == "")) return;
+            if (autoFolder == "")
+            {
+                if (PlayerPrefs.HasKey("conseil_" + key)) return;
+                PlayerPrefs.SetInt("conseil_" + key, 1);
+            }
+            hud.Advice(text);
+        }
+
         IEnumerator OnTurn(Pawn p, Ev e)
         {
+            if (p.Status == Status.Outside && !p.SkipsTurn)
+                Advise("entree", "Cliquez une case dorée du mur pour y grimper, ou la grille pour la forcer. Au tour suivant, sautez dans le jardin.");
             UpdateClock();
             pieces.Current = p.Id;
             // L'horloge du hall sonne chaque nouveau tour de table.

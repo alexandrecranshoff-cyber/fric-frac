@@ -24,6 +24,9 @@ Autres soins apportés dans cette version :
 - Les cases du mur d'enceinte où l'on peut grimper se voient (elles étaient cachées sous le chaperon) et battent doucement.
 - La caméra cadre la villa quand les voleurs attendent dans la rue, montre le voleur repéré avec son garde et suit un garde visible qui sort du cadre.
 - Un « ! » saute au-dessus du garde qui repère un voleur, un « ? » au-dessus des gardes visibles quand l'alerte sonne.
+- Conseils de première partie (entrer, le jardin, la ronde, repéré, le butin), chacun montré une seule fois, et une ligne « Gardes » dans l'aide.
+- Brouillard en nappes de brume qui dérivent, au lieu d'un aplat gris-bleu.
+- Son contrôlé par la mesure (`Editor/AudioReport.cs`, résultat dans `Logs/son.txt`) : aucune saturation ; les raccords des boucles sont fondus au chargement.
 - Boutons en laiton bruni à lettres crème, plus lisibles.
 - « Son butin est perdu » n'est écrit que si le voleur portait quelque chose.
 

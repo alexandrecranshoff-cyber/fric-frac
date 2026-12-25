@@ -430,6 +430,45 @@ namespace FricFrac.Ui
 
         // --- Aide ---
 
+        // --- Conseils de la première partie ---
+
+        VisualElement advice; Label adviceText; Coroutine adviceRun;
+
+        void BuildAdvice()
+        {
+            advice = Ui.WoodPanel(18, 0.96f);
+            advice.style.position = Position.Absolute; advice.style.left = 16; advice.style.bottom = 120; advice.style.width = 430;
+            game.Add(advice);
+            advice.AddToClassList("ff-panneau");
+            var head = advice.Put(Ui.Row(8));
+            head.Put(Ui.Text("Conseil", 22, Ui.Accent, true, true));
+            adviceText = advice.Put(Ui.Text("", 18, Ui.Ink));
+            adviceText.style.whiteSpace = WhiteSpace.Normal;
+            var hint = advice.Put(Ui.Text("clic pour fermer", 14, Ui.Dim));
+            hint.style.alignSelf = Align.FlexEnd;
+            advice.RegisterCallback<PointerDownEvent>(_ => Ui.Show(advice, false));
+            Ui.Show(advice, false);
+        }
+
+        /// Montre un conseil quelques secondes (ou jusqu'au clic).
+        public void Advice(string text, float seconds = 11f)
+        {
+            if (advice == null) BuildAdvice();
+            adviceText.text = Ui.Fr(text);
+            Ui.Show(advice, true);
+            if (adviceRun != null) StopCoroutine(adviceRun);
+            adviceRun = StartCoroutine(AdviceRun(seconds));
+        }
+
+        IEnumerator AdviceRun(float seconds)
+        {
+            for (float t = 0; t < 0.3f; t += Time.unscaledDeltaTime) { advice.style.opacity = t / 0.3f; advice.style.translate = new Translate(-30 * (1 - t / 0.3f), 0); yield return null; }
+            advice.style.opacity = 1; advice.style.translate = new Translate(0, 0);
+            yield return new WaitForSecondsRealtime(seconds);
+            for (float t = 0; t < 0.4f; t += Time.unscaledDeltaTime) { advice.style.opacity = 1 - t / 0.4f; yield return null; }
+            Ui.Show(advice, false);
+        }
+
         void BuildHelp()
         {
             helpPanel = Ui.WoodPanel(30, 1f);
@@ -444,6 +483,7 @@ namespace FricFrac.Ui
                 "<b>Clic gauche</b> sur une case éclairée : y marcher (chaque case coûte un point d'action). Cases dorées : grille, mur à escalader, saut.",
                 "<b>Serrures</b> (portes, fenêtres, meubles en bleu) : plus vous y passez de points, moins l'effraction fait de bruit. Vous pouvez travailler sur plusieurs tours.",
                 "<b>Bruit</b> : l'onde orange montre sa portée en cases, à travers les murs. Un garde qui l'entend donne l'alerte ; ils courent alors deux fois plus vite.",
+                "<b>Gardes</b> : un garde qui entre dans la pièce d'un voleur le voit et le poursuit jusqu'à l'arrêter. Le mur d'enceinte est le seul refuge ; on peut aussi l'attaquer quand il arrive.",
                 "<b>Brouillard</b> : vous ne voyez que les pièces où se tiennent vos voleurs. Un garde hors de vue s'entend à 6 cases (12 en alerte) : sa silhouette bleue marque sa dernière place connue.",
                 "<b>Caméra</b> : clic droit glissé pour tourner, molette pour le zoom, flèches ou ZQSD pour se déplacer, A et E pour un sixième de tour, Début pour la vue de départ.",
                 "<b>Entrée</b> : fin du tour · <b>Espace</b> enfoncée : accélérer le film · <b>Échap</b> : pause · <b>F1</b> : cette aide.",
