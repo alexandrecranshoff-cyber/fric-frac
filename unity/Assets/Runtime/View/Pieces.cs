@@ -272,7 +272,11 @@ namespace FricFrac.View
             var node = Nodes[p.Id];
             hidden.Remove(p.Id);
             ApplyVisible(p);
-            yield return Glide(node, to, 0.5f, height);
+            // Un bond, ramassé sur lui-même : plutôt que de flotter debout en pose d'attente.
+            Actors.TryGetValue(p.Id, out var a);
+            if (a != null && a.Has("marche_accroupie")) a.Play("marche_accroupie", 1.6f);
+            yield return Glide(node, to, 0.55f, height);
+            a?.Idle();
         }
 
         IEnumerator Glide(Transform node, Vector3 goal, float time, float height)

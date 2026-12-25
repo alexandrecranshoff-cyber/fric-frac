@@ -17,7 +17,7 @@ namespace FricFrac.View
         public static float Speed { get => PlayerPrefs.GetFloat("vitesse", 1f); set => PlayerPrefs.SetFloat("vitesse", value); }
         /// Allure des gardes pour les nouvelles parties : « jeu » (six cases par tour de table, défaut),
         /// « livret » (une case par voleur, comme le livret) ou « vive » (huit cases).
-        public static string Pace { get => PlayerPrefs.GetString("allure", "jeu"); set => PlayerPrefs.SetString("allure", value); }
+        public static string Pace { get => PlayerPrefs.GetString("allure", "livret"); set => PlayerPrefs.SetString("allure", value); }
         public static System.Action Changed;
 
         public static void ApplyWindow()

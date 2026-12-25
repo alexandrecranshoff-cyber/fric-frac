@@ -12,7 +12,7 @@ Le même jeu que la version Godot (mêmes règles, mêmes modèles, matières, s
 
 - **Le voleur poursuivi ne disparaît plus.** Dans Godot, le brouillard était calculé sur l'état final de la partie pendant que l'écran rejouait encore les gestes : un voleur pris à la fin d'un tour de garde disparaissait dès le début de la poursuite. Ici l'écran tient son propre état « montré », avancé événement par événement ; le voleur reste visible, le garde court jusqu'à lui, l'arrête, puis il quitte le plateau.
 - **Le tour de table ne se dérègle plus quand les gardes prennent un voleur.** Dans Godot, si la marche des gardes arrêtait le voleur qui devait jouer ensuite, le jeu passait au suivant sans finir le tour de table : le premier voleur rejouait dans le même tour, les gardes perdaient le reste de leur marche et l'horloge de l'aube prenait du retard. Test : `tour_de_table_quand_le_suivant_est_pris`.
-- **Allure des gardes au choix** (menu) : au pas du jeu (six cases par tour de table, réglage par défaut), au pas du livret (une case par voleur qui joue, trois en solo) ou vifs (huit cases). Mesure sur 300 parties d'un pilote prudent : 9 % des voleurs s'en sortent au pas du jeu, 29 % au pas du livret. La règle du livret qui fait poursuivre un voleur vu jusqu'à son arrestation est gardée telle quelle.
+- **Allure des gardes au choix** (menu) : au pas du livret (une case par voleur qui joue, trois en solo ; règle d'origine, réglage par défaut), au pas du jeu (six cases par tour de table) ou vifs (huit cases). Mesure sur 300 parties d'un pilote prudent : 9 % des voleurs s'en sortent au pas du jeu, 29 % au pas du livret. La règle du livret qui fait poursuivre un voleur vu jusqu'à son arrestation est gardée telle quelle.
 
 Autres soins apportés dans cette version :
 
@@ -36,6 +36,7 @@ Autres soins apportés dans cette version :
 - Une lueur douce suit le voleur dont c'est le tour.
 - Le voleur fait face à la porte ou à la fenêtre qu'il force ; la lanterne des gardes ne brûle plus le carrelage en tache blanche.
 - « + 30 000 F » monte au-dessus du voleur qui trouve un butin ; record de la bande sur la feuille de fin, par mode et par allure.
+- Pas de manette : le jeu lit le clavier et la souris par l'ancien système d'entrées de Unity, et une manette n'aurait pas pu être vérifiée sans en brancher une.
 - Vérifié dans la version construite : 1280 × 720, 1440 × 900, 1920 × 1080 en fenêtre et en plein écran ; partie quittée puis reprise au même tour ; tour de rôle à 3 joueurs.
 
 ## Essais sans joueur
