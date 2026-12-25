@@ -74,7 +74,7 @@ namespace FricFrac.Ui
             var opts = OptionsPanel.Build(() => optionsHost.SetActive(false));
             optRoot.Add(opts);
             optionsHost.SetActive(false);
-            Hud.OpenOptions = () => { optionsHost.SetActive(true); var r = optionsHost.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement; r.Clear(); r.Add(OptionsPanel.Build(() => optionsHost.SetActive(false))); };
+            Hud.OpenOptions = () => { optionsHost.SetActive(true); var r = optionsHost.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement; r.Clear(); Ui.Fill(r); r.Add(OptionsPanel.Build(() => optionsHost.SetActive(false))); };
             ApplyQuality();
             if (Arg("capture") == "" && Arg("auto") == "" && Arg("vitrine") == "") Settings.ApplyWindow();
             if (Arg("capture") != "" && Arg("auto") == "" && Arg("vitrine") == "") StartCoroutine(CaptureLater(Arg("capture")));
@@ -188,6 +188,10 @@ namespace FricFrac.Ui
         {
             float wait = float.Parse(Arg("attente", "6"), CultureInfo.InvariantCulture);
             yield return new WaitForSecondsRealtime(wait);
+            // ecran=pause ou ecran=options : photographie aussi ces panneaux.
+            var screen = Arg("ecran");
+            if (screen == "pause" || screen == "options") { Hud.ShowPause(true); yield return new WaitForSecondsRealtime(0.5f); }
+            if (screen == "options") { Hud.OpenOptions?.Invoke(); yield return new WaitForSecondsRealtime(0.5f); }
             yield return Capture(file);
             QuitGame();
         }

@@ -113,7 +113,7 @@ namespace FricFrac.Ui
             PaintQ();
             q.clicked += () => { Settings.Quality = (Settings.Quality + 1) % Settings.Qualities.Length; PaintQ(); };
             var fs = col.Put(Ui.BrassButton("", null, 22));
-            void PaintF() => fs.text = Settings.Fullscreen ? "Plein écran" : "Fenêtre";
+            void PaintF() => fs.text = Ui.Fr("Affichage : " + (Settings.Fullscreen ? "plein écran" : "fenêtre"));
             PaintF();
             fs.clicked += () => { Settings.Fullscreen = !Settings.Fullscreen; PaintF(); };
             var fp = col.Put(Ui.BrassButton("", null, 22));

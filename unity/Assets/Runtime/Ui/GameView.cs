@@ -738,6 +738,7 @@ namespace FricFrac.Ui
                     bool gain = entry.S("effet") == "butin";
                     if (gain) Sound.Play("butin");
                     var roll = e.RollAt("roll");
+                    if (autoFolder != "" && autoVisited.Add("des")) StartCoroutine(SnapLater("des", 0.5f));
                     yield return hud.ShowDice(roll.Faces, $"Butin : {roll.Total}", gain ? $"<color=#d9a441>{text}</color>" : text);
                     hud.AddLog($"Butin ({roll.Total}) : {(gain ? $"<color=#d9a441>{text}</color>" : text)}");
                     break;
@@ -1103,6 +1104,12 @@ namespace FricFrac.Ui
         {
             if (autoFolder == "") yield break;
             yield return null;
+            yield return Main.Capture(Path.Combine(autoFolder, name + ".png"));
+        }
+
+        IEnumerator SnapLater(string name, float delay)
+        {
+            yield return new WaitForSeconds(delay);
             yield return Main.Capture(Path.Combine(autoFolder, name + ".png"));
         }
 
