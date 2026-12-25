@@ -158,8 +158,9 @@ namespace FricFrac.Ui
             var head = log.Put(Ui.Row());
             head.style.justifyContent = Justify.SpaceBetween;
             head.Put(Ui.Text("Carnet du casse", 24, Ui.Accent, true, true));
+            head.style.flexShrink = 0; head.style.marginBottom = 6;
             logLines = log.Put(Ui.Column(4));
-            logLines.style.flexShrink = 1;
+            logLines.style.flexShrink = 1; logLines.style.minHeight = 0;
             logLines.style.justifyContent = Justify.FlexEnd;
             logLines.style.overflow = Overflow.Hidden;
         }
