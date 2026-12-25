@@ -20,6 +20,11 @@ Autres soins apportés dans cette version :
 - Les arbres qui cachent un pion s'effacent et ne gardent que leur ombre.
 - Le carnet du casse s'ajuste à son contenu et fait pâlir les lignes anciennes.
 - Phrase d'épilogue sur la feuille de fin.
+- Les cases du mur d'enceinte où l'on peut grimper se voient (elles étaient cachées sous le chaperon) et battent doucement.
+- La caméra cadre la villa quand les voleurs attendent dans la rue, montre le voleur repéré avec son garde et suit un garde visible qui sort du cadre.
+- Un « ! » saute au-dessus du garde qui repère un voleur, un « ? » au-dessus des gardes visibles quand l'alerte sonne.
+- Boutons en laiton bruni à lettres crème, plus lisibles.
+- « Son butin est perdu » n'est écrit que si le voleur portait quelque chose.
 
 ## Essais sans joueur
 
@@ -30,6 +35,9 @@ Après `FricFrac.exe --` :
 - `vitrine=dossier` : plateau ouvert, une photo de chaque pièce.
 - `partie fps` : note dans le journal le temps de calcul et de carte graphique de chaque image.
 - `ouvert` : plateau ouvert, tout est visible.
+- `tours=N` : nuit raccourcie à N tours (pour voir l'aube vite).
+- `vitesse=X` : vitesse du joueur automatique (8 par défaut).
+- `film=dossier` (avec `film_max=N`) : enregistre l'écran en images 960 × 540, 12 par seconde de jeu, à assembler en vidéo.
 
 Le journal du jeu : `%USERPROFILE%\AppData\LocalLow\iomino\Fric-Frac\Player.log` (ou `-logFile` à la ligne de commande).
 
