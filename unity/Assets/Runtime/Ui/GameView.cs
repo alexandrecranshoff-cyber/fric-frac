@@ -759,6 +759,10 @@ namespace FricFrac.Ui
                 case "noise": yield return NoiseWave(e); break;
                 case "alarm":
                     hud.Banner("ALERTE !", Ui.Danger, 2f);
+                    // Les gardes que l'on voit dressent l'oreille.
+                    foreach (var g in State.Guards())
+                        if (g.Status == Status.Active && (openBoard || pieces.IsVisible(g.Id))) { int gid = g.Id; hud.Exclaim(() => pieces.PositionOf(gid), 1.8f, "?"); }
+                    if (autoFolder != "" && autoVisited.Add("alerte")) StartCoroutine(SnapLater("alerte", 0.35f));
                     Sound.Play("sifflet", 0f, 0f);
                     Sound.Music("alerte");
                     cam.Shake(0.12f);

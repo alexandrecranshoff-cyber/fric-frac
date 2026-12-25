@@ -357,11 +357,11 @@ namespace FricFrac.Ui
 
         // --- Point d'exclamation au-dessus d'un garde qui repère un voleur ---
 
-        public void Exclaim(System.Func<Vector3> where, float seconds = 1.6f) => StartCoroutine(ExclaimRun(where, seconds));
+        public void Exclaim(System.Func<Vector3> where, float seconds = 1.6f, string mark = "!") => StartCoroutine(ExclaimRun(where, seconds, mark));
 
-        IEnumerator ExclaimRun(System.Func<Vector3> where, float seconds)
+        IEnumerator ExclaimRun(System.Func<Vector3> where, float seconds, string mark)
         {
-            var l = Ui.Text("!", 88, Ui.Danger, true, true);
+            var l = Ui.Text(mark, 88, mark == "!" ? Ui.Danger : Ui.Accent, true, true);
             l.style.position = Position.Absolute;
             l.style.unityFontStyleAndWeight = FontStyle.Bold;
             l.style.textShadow = new TextShadow { offset = new Vector2(0, 3), blurRadius = 6, color = new Color(0, 0, 0, 0.9f) };
