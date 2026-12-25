@@ -39,6 +39,15 @@ Autres soins apportés dans cette version :
 - Pas de manette : le jeu lit le clavier et la souris par l'ancien système d'entrées de Unity, et une manette n'aurait pas pu être vérifiée sans en brancher une.
 - Vérifié dans la version construite : 1280 × 720, 1440 × 900, 1920 × 1080 en fenêtre et en plein écran ; partie quittée puis reprise au même tour ; tour de rôle à 3 joueurs.
 
+## Idées essayées le 25 décembre (gardées)
+
+- **Ouverture mise en scène** : bandes de cinéma, la caméra tourne autour de la villa endormie avec trois légendes, puis descend vers la bande à la grille. Un clic, Espace, Entrée ou Échap la passe. Désactivable dans les options.
+- **Gros plans** : la caméra s'approche pendant qu'un voleur travaille une serrure et pendant un combat, puis revient. Désactivables dans les options.
+- **Ambiance d'alerte** : à l'alarme, un éclair rouge au bord de l'image, puis les lampes de la villa montent, rougissent et s'agitent jusqu'à la fin.
+- **Talents des voleurs** (case au menu, hors règles du livret, décochée par défaut) : la Chatte retombe toujours sur ses pattes, l'Apache frappe avec +1, le Gros bras force avec une case de bruit en moins. Mesure sur 300 parties d'un pilote prudent au pas du livret : 34 % de voleurs sortis au lieu de 29 %. Test : `talents_en_option`.
+
+La version d'avant ces idées est marquée `version-sure-2026-12-25` dans git.
+
 ## Essais sans joueur
 
 Après `FricFrac.exe --` :
@@ -50,6 +59,7 @@ Après `FricFrac.exe --` :
 - `ouvert` : plateau ouvert, tout est visible.
 - `tours=N` : nuit raccourcie à N tours (pour voir l'aube vite).
 - `vitesse=X` : vitesse du joueur automatique (8 par défaut).
+- `intro` : joue l'ouverture même en essai ; `talents` : talents des voleurs ; `gros_plans` : gros plans forcés.
 - `sauver` : le joueur automatique écrit quand même la sauvegarde et le film du casse (sinon les essais ne touchent pas aux fichiers du joueur).
 - `film=dossier` (avec `film_max=N`) : enregistre l'écran en images 960 × 540, 12 par seconde de jeu, à assembler en vidéo.
 

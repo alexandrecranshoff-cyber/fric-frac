@@ -381,7 +381,10 @@ namespace FricFrac
         {
             var roll = state.Dice.RollDice(1, 0, "saut");
             var result = state.Data.CombatResult("saut", roll.Total);
-            events.Add(new Ev("landing") { ["id"] = thief.Id, ["roll"] = roll, ["result"] = result });
+            // Talent (option hors livret) : la Chatte retombe toujours sur ses pattes.
+            bool talent = result != "ok" && Talents.Has(state, thief, "chatte");
+            if (talent) result = "ok";
+            events.Add(new Ev("landing") { ["id"] = thief.Id, ["roll"] = roll, ["result"] = result, ["talent"] = talent });
             if (result == "ok") return true;
             thief.StunnedTurns = state.Data.Combat.I("tours_ko");
             thief.Ap = 0;
@@ -430,7 +433,7 @@ namespace FricFrac
             var kind = KindOf(state, thief, target);
             if (kind == "") return -1;
             int points = (thief.WorkTarget == target.Key ? thief.WorkPoints : 0) + extra;
-            return state.Data.BreakInNoise(kind, ColumnFor(state, thief, Math.Max(points, 1)));
+            return Talents.Noise(state, thief, state.Data.BreakInNoise(kind, ColumnFor(state, thief, Math.Max(points, 1))));
         }
 
         public static List<Ev> Work(GameState state, Pawn thief, Target target, int points)
@@ -447,7 +450,7 @@ namespace FricFrac
             var kind = KindOf(state, thief, target);
             if (kind == "" || thief.WorkTarget != target.Key || thief.WorkPoints < 1) return new List<Ev>();
             int col = Column(state, thief);
-            int noise = state.Data.BreakInNoise(kind, col);
+            int noise = Talents.Noise(state, thief, state.Data.BreakInNoise(kind, col));
             thief.WorkTarget = ""; thief.WorkPoints = 0;
             var events = new List<Ev> { new Ev("break_in") { ["id"] = thief.Id, ["kind"] = kind, ["target"] = target, ["column"] = col, ["noise"] = noise } };
             if (target.IsFurniture)
@@ -598,7 +601,7 @@ namespace FricFrac
             int armor = 0;
             foreach (var item in target.Equipment)
                 armor = Math.Max(armor, state.Data.Item(item).ContainsKey("malus_de_adverse") ? state.Data.Item(item).I("malus_de_adverse") : 0);
-            int value = Math.Max(1, roll.Total - gap - armor);
+            int value = Math.Max(1, roll.Total + Talents.StrikeBonus(state, attacker) - gap - armor);
             var result = state.Data.CombatResult(def.S("colonne"), value);
             events.Add(new Ev("strike") { ["id"] = attacker.Id, ["target"] = target.Id, ["mode"] = mode, ["roll"] = roll, ["gap"] = gap, ["armor"] = armor, ["value"] = value, ["result"] = result });
             if (def.Get("alarme", false) is bool al && al && (bool)rules["revolver_donne_l_alarme"]) NoiseRules.Alarm(state, attacker.Pos, events);
@@ -1227,5 +1230,16 @@ namespace FricFrac
             for (int i = 0; i < count; i++) GameActions.Apply(state, Command.FromJson((JObj)gestes[i]));
             return state;
         }
+    }
+
+    /// Talents des voleurs : option hors règles du livret (config « talents »), désactivée par défaut.
+    /// La Chatte ne se blesse jamais en sautant du mur, l'Apache frappe avec +1, le Gros bras force
+    /// portes et meubles avec un bruit réduit d'une case.
+    public static class Talents
+    {
+        public static bool On(GameState state) => state.Config != null && state.Config.ContainsKey("talents") && state.Config["talents"] is bool b && b;
+        public static bool Has(GameState state, Pawn thief, string outfit) => On(state) && thief.Outfit == outfit;
+        public static int StrikeBonus(GameState state, Pawn attacker) => Has(state, attacker, "apache") ? 1 : 0;
+        public static int Noise(GameState state, Pawn thief, int noise) => Has(state, thief, "gros_bras") && noise > 0 ? noise - 1 : noise;
     }
 }

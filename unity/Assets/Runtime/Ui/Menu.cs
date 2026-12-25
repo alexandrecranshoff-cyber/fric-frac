@@ -83,6 +83,12 @@ namespace FricFrac.Ui
             Paint();
             openBox.clicked += () => { open = !open; Paint(); };
             openBox.style.alignSelf = Align.Center;
+            // Talents des voleurs : option hors règles du livret, gardée dans les réglages.
+            var talentBox = box.Put(Ui.TextButton("", null, 21));
+            void PaintT() => talentBox.text = (View.Settings.Talents ? "☑" : "☐") + Ui.Fr("  Talents des voleurs (hors livret)");
+            PaintT();
+            talentBox.clicked += () => { View.Settings.Talents = !View.Settings.Talents; PaintT(); };
+            talentBox.style.alignSelf = Align.Center;
             // Allure des gardes : le réglage du jeu vidéo par défaut, celle du livret pour une nuit plus clémente en solo.
             var paceBox = box.Put(Ui.TextButton("", null, 21));
             string[] paces = { "livret", "jeu", "vive" };

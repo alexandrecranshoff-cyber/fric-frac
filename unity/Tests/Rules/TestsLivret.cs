@@ -100,6 +100,19 @@ static partial class Tests
         s.Config["allure"] = "vive"; Eq(TurnFlow.GuardBudget(s), 8);
     }
 
+    static void T_talents_en_option()
+    {
+        var s = Game(Eqp(new string[0], new string[0], new string[0]));
+        var t = Thief(s); t.Outfit = "gros_bras";
+        Eq(Talents.Noise(s, t, 3), 3, "désactivés par défaut : règle du livret");
+        s.Config["talents"] = true;
+        Eq(Talents.Noise(s, t, 3), 2, "le Gros bras force avec une case de bruit en moins");
+        Eq(Talents.Noise(s, t, 0), 0);
+        Eq(Talents.StrikeBonus(s, t), 0);
+        t.Outfit = "apache"; Eq(Talents.StrikeBonus(s, t), 1, "l'Apache frappe avec +1");
+        t.Outfit = "chatte"; True(Talents.Has(s, t, "chatte"));
+    }
+
     static void T_gardes_pas_vu_derriere_un_mur()
     {
         var s = Game(); var t = Put(Thief(s), C(17, 12)); Guards.UpdateSight(s, new List<Ev>()); False(t.Seen);

@@ -85,9 +85,10 @@ static partial class Program
             Console.WriteLine($"Parties gloutonnes : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, pris par un garde {Invariants.ByGuard}, à l'aube {Invariants.AtDawn}, incohérences {Invariants.Problems}"); Invariants.ByGuard = Invariants.AtDawn = 0;
             errors += ge;
         }
-        foreach (var pace in new[] { "jeu", "livret", "vive" })
+        foreach (var pace in new[] { "jeu", "livret", "vive", "livret+talents" })
         {
-            Pilot.Pace = pace;
+            Pilot.Pace = pace.Replace("+talents", "");
+            Pilot.Talents = pace.EndsWith("+talents");
         {
             Pilot.Careful = true;
             int ge = 0, gesc = 0, garr = 0, gforced = 0, gitems = 0, grich = 0, gkills = 0, gko = 0; long gloot = 0; long gcmd = 0; int over = 0;
@@ -113,7 +114,7 @@ static partial class Program
             errors += ge; Pilot.Careful = false;
         }
         }
-        Pilot.Pace = "";
+        Pilot.Pace = ""; Pilot.Talents = false;
         return errors == 0 ? 0 : 1;
     }
 
@@ -169,6 +170,7 @@ public static class Pilot
     /// Pilote glouton : force ce qui se présente, va vers les meubles pleins, sort avec le butin.
     public static bool Careful;
     public static string Pace = "";
+    public static bool Talents;
     static bool Chased(GameState s, Pawn t) => s.Guards().Any(g => g.Status == Status.Active && g.ChaseId == t.Id);
     static Cell NearestWall(GameState s, Cell from)
     {
@@ -184,6 +186,7 @@ public static class Pilot
     {
         var config = GameSetup.SoloConfig(data);
         if (Pace != "") config["allure"] = Pace;
+        if (Talents) config["talents"] = true;
         var state = GameSetup.NewGame(data, seed, config);
         var rng = new GodotRng((ulong)(seed * 13 + 5));
         TurnFlow.StartGame(state);

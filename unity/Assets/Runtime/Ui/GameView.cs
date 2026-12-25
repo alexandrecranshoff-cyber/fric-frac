@@ -91,13 +91,15 @@ namespace FricFrac.Ui
                 }
                 else config = GameSetup.SoloConfig(data);
                 config["allure"] = Main.Arg("allure") != "" ? Main.Arg("allure") : View.Settings.Pace;
+                if (Main.Has("talents") || View.Settings.Talents && autoTurns == 0) config["talents"] = true;
                 // Essai : tours=N raccourcit la nuit (pour voir l'aube sans jouer 24 tours).
                 if (Main.Arg("tours") != "") config["tours"] = double.Parse(Main.Arg("tours"));
                 State = GameSetup.NewGame(data, seed, config);
                 Setup();
                 var title = mode == "solo" ? "Le casse, en solo" : mode == "jour" ? "Le casse du jour" : "Tour de rôle";
                 var pace = State.Config.ContainsKey("allure") ? State.Config.S("allure") : "jeu";
-                hud.AddLog($"<b>{title}</b> · graine {seed}" + (pace == "livret" ? " · gardes au pas du livret" : pace == "vive" ? " · gardes vifs" : ""));
+                hud.AddLog($"<b>{title}</b> · graine {seed}" + (pace == "livret" ? " · gardes au pas du livret" : pace == "vive" ? " · gardes vifs" : "") + (Talents.On(State) ? " · talents" : ""));
+                if (Talents.On(State)) hud.AddLog("<color=#c9a24a>Talents : la Chatte retombe toujours sur ses pattes, l'Apache frappe avec +1, le Gros bras force avec une case de bruit en moins.</color>");
                 if (State.MaxRounds > 0) hud.AddLog($"Le jour se lève dans {State.MaxRounds} tours. Entrez par la grille ou par le mur.");
                 StartCoroutine(Opening(TurnFlow.StartGame(State)));
             }
@@ -766,7 +768,8 @@ namespace FricFrac.Ui
                 case "landing":
                 {
                     bool ok = e.Str("result") == "ok";
-                    yield return hud.ShowDice(e.RollAt("roll").Faces, $"{Cap(p.Name)} saute", ok ? "Réception sans mal" : "Mauvaise chute : sonné deux tours");
+                    bool cat = e.Has("talent") && e["talent"] is bool tb && tb;
+                    yield return hud.ShowDice(e.RollAt("roll").Faces, $"{Cap(p.Name)} saute", cat ? "Elle retombe sur ses pattes (talent)" : ok ? "Réception sans mal" : "Mauvaise chute : sonné deux tours");
                     hud.AddLog($"{Cap(p.Name)} saute dans le jardin{(ok ? "" : " et se fait mal")}.");
                     Advise("jardin", "Les cases éclairées sont à votre portée : une case, un point d'action. Approchez-vous d'une porte ou d'une fenêtre de la villa pour la forcer.");
                     break;
