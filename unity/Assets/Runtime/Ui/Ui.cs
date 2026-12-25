@@ -173,14 +173,15 @@ namespace FricFrac.Ui
             bool over = false, down = false;
             void Paint()
             {
-                var c = Color.white;
-                if (!b.enabledSelf) c = new Color(0.55f, 0.52f, 0.48f, 0.8f);
-                else if (down) c = new Color(0.8f, 0.75f, 0.68f);
-                else if (over) c = new Color(1.15f, 1.12f, 1.05f);
+                // Laiton bruni et lettres crème : le texte se lit d'un coup d'œil sur le motif du bouton.
+                var c = new Color(0.62f, 0.58f, 0.52f);
+                if (!b.enabledSelf) c = new Color(0.36f, 0.34f, 0.32f, 0.85f);
+                else if (down) c = new Color(0.5f, 0.46f, 0.4f);
+                else if (over) c = new Color(0.82f, 0.77f, 0.68f);
                 b.style.unityBackgroundImageTintColor = c;
                 b.style.translate = new Translate(0, down ? 2 : 0);
-                b.style.color = b.enabledSelf ? new Color(0.11f, 0.065f, 0.03f) : new Color(0.22f, 0.17f, 0.12f, 0.85f);
-                b.style.textShadow = new TextShadow { offset = new Vector2(0, 1), blurRadius = 0, color = new Color(1f, 0.92f, 0.7f, b.enabledSelf ? 0.55f : 0.25f) };
+                b.style.color = b.enabledSelf ? new Color(1f, 0.94f, 0.8f) : new Color(0.7f, 0.66f, 0.6f, 0.7f);
+                b.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 3, color = new Color(0.05f, 0.03f, 0.01f, 0.95f) };
             }
             b.RegisterCallback<PointerEnterEvent>(_ => { over = true; Paint(); if (b.enabledSelf) View.Sound.Play("tiroir", -26f, 0.2f); });
             b.RegisterCallback<PointerLeaveEvent>(_ => { over = false; down = false; Paint(); });
