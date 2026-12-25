@@ -62,6 +62,29 @@ static partial class Program
             catch (Exception e) { errors++; Console.WriteLine($"partie {5000 + g} : {e}"); if (errors > 3) break; }
         }
         Console.WriteLine($"Parties au hasard : {games}, {errors} erreurs, {commands} gestes, voleurs sortis {escaped}, pris {arrested}, alarme dans {alarms} parties, butin moyen {loot / Math.Max(games, 1)} F, meubles forcés {forced}, objets pris {items}, sortis avec butin {richEscapes}, incohérences {Invariants.Problems}");
+        {
+            int ge = 0, gesc = 0, garr = 0, gforced = 0, gitems = 0, grich = 0, gkills = 0, gko = 0; long gloot = 0; long gcmd = 0; int over = 0;
+            for (int g = 0; g < games; g++)
+            {
+                try
+                {
+                    Invariants.Reset();
+                    var st = Pilot.PlayGreedy(data, 9000 + g, out int n); gcmd += n;
+                    if (st.Over) over++; else { ge++; Console.WriteLine($"partie gloutonne {9000 + g} non finie"); }
+                    foreach (var t in st.Thieves())
+                    {
+                        if (t.Status == Status.Escaped) gesc++; if (t.Status == Status.Arrested) garr++;
+                        gitems += t.Loot.Count; if (t.Status == Status.Escaped && t.Loot.Count > 0) grich++;
+                        if (t.HasKilled) gkills++; if (t.HasKnockedOut) gko++;
+                    }
+                    gforced += st.Furniture.Count(f => f.Forced);
+                    gloot += Fence.BandScore(st).total;
+                }
+                catch (Exception e) { ge++; Console.WriteLine($"partie gloutonne {9000 + g} : {e}"); if (ge > 3) break; }
+            }
+            Console.WriteLine($"Parties gloutonnes : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, incohérences {Invariants.Problems}");
+            errors += ge;
+        }
         return errors == 0 ? 0 : 1;
     }
 
@@ -98,6 +121,7 @@ public static class Pilot
         var config = mode == "solo" ? GameSetup.SoloConfig(data) : GameSetup.HotSeatConfig(data, new List<string> { "apache", "chatte", "gros_bras", "serrurier" });
         var state = GameSetup.NewGame(data, seed, config);
         var rng = new GodotRng((ulong)(seed * 7 + 1));
+        Invariants.Reset();
         TurnFlow.StartGame(state);
         int actions = 0; commands = 0;
         while (!state.Over && commands < 3000 && (stopAfter == null || commands < stopAfter))
@@ -107,6 +131,57 @@ public static class Pilot
             if (options.Count == 0 || actions >= 5 || rng.RandiRange(0, 9) == 0) { c = Command.EndTurn(); actions = 0; }
             else { c = options[rng.RandiRange(0, options.Count - 1)]; actions++; }
             var evs = GameActions.Apply(state, c);
+            commands++;
+            Invariants.Check(state, evs);
+        }
+        return state;
+    }
+
+    /// Pilote glouton : force ce qui se présente, va vers les meubles pleins, sort avec le butin.
+    public static GameState PlayGreedy(GameData data, long seed, out int commands)
+    {
+        var state = GameSetup.NewGame(data, seed, GameSetup.SoloConfig(data));
+        var rng = new GodotRng((ulong)(seed * 13 + 5));
+        TurnFlow.StartGame(state);
+        commands = 0; int actions = 0;
+        var tried = new HashSet<string>();
+        while (!state.Over && commands < 4000)
+        {
+            var t = state.CurrentThief;
+            Command c = null;
+            if (!t.SkipsTurn && actions < 8)
+            {
+                if (TurnOptions.CanLeave(state, t) && (t.Loot.Count > 0 || state.TableRound > 20)) c = Command.Leave();
+                var attacks = TurnOptions.Attacks(state, t);
+                if (c == null && attacks.Count > 0 && rng.RandiRange(0, 2) == 0) c = Command.Attack(attacks[0].id, attacks[0].modes[rng.RandiRange(0, attacks[0].modes.Count - 1)]);
+                if (c == null)
+                    foreach (var l in TurnOptions.Locks(state, t))
+                    {
+                        var key = $"{t.Id}:{l.Target.Key}:{state.TableRound}";
+                        if (l.Worked > 0) { c = Command.Open(l.Target); break; }
+                        if (t.Ap > 0 && tried.Add(key)) { c = Command.Work(l.Target, Math.Min(t.Ap, rng.RandiRange(1, 4))); break; }
+                    }
+                if (c == null)
+                {
+                    var gates = TurnOptions.GateCells(state, t); var climbs = TurnOptions.ClimbCells(state, t); var jumps = TurnOptions.JumpCells(state, t);
+                    if (jumps.Count > 0) c = Command.Jump(jumps[rng.RandiRange(0, jumps.Count - 1)]);
+                    else if (t.Status == Status.Outside && climbs.Count + gates.Count > 0)
+                        c = rng.RandiRange(0, 1) == 0 && gates.Count > 0 ? Command.Gate(gates[0]) : climbs.Count > 0 ? Command.Climb(climbs[rng.RandiRange(0, climbs.Count - 1)]) : Command.Gate(gates[0]);
+                }
+                if (c == null)
+                {
+                    var reach = TurnOptions.Reachable(state, t);
+                    if (reach.Count > 0)
+                    {
+                        Cell goal = t.Loot.Count > 0 ? new Cell(13, 21) : state.Furniture.Where(f => !f.Emptied).Select(f => f.Head).OrderBy(h => Hex.Distance(h, t.Pos)).DefaultIfEmpty(new Cell(13, 10)).First();
+                        var best = reach.OrderBy(kv => Hex.Distance(kv.Key, goal) + rng.Randf() * 1.5).First();
+                        c = Command.Move(best.Value.Path);
+                    }
+                }
+            }
+            if (c == null) { c = Command.EndTurn(); actions = 0; } else actions++;
+            var evs = GameActions.Apply(state, c);
+            if (evs.Count == 0 && c.Type != "end_turn") { evs = GameActions.Apply(state, Command.EndTurn()); actions = 0; }
             commands++;
             Invariants.Check(state, evs);
         }
