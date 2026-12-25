@@ -5,7 +5,7 @@ Le même jeu que la version Godot (mêmes règles, mêmes modèles, matières, s
 ## Jouer
 
 - Construire : `Unity.exe -batchmode -quit -projectPath unity -executeMethod Build.Windows`, puis lancer `unity/Builds/Windows/FricFrac.exe`.
-- Commandes : clic gauche pour marcher, grimper, sauter ou forcer un meuble ; boutons du bas pour forcer une porte ou une fenêtre, attaquer, sortir ; Entrée : fin du tour ; Espace enfoncée : accélérer ; clic droit glissé : tourner la caméra (ou A et E) ; molette : zoom ; flèches ou ZQSD : déplacer la vue ; Début : vue de départ ; Échap : pause ; F1 : aide.
+- Commandes : clic gauche pour marcher, grimper, sauter ou forcer un meuble ; boutons du bas pour forcer une porte ou une fenêtre, attaquer, sortir ; Entrée : fin du tour ; touches 1 à 9 : les gestes (la touche est gravée sur chaque bouton) ; Tab : passer d'un voleur à l'autre ; L : replier le carnet ; Espace enfoncée : accélérer ; clic droit glissé : tourner la caméra (ou A et E) ; molette : zoom ; flèches ou ZQSD : déplacer la vue ; Début : vue de départ ; Échap : pause ; F1 : aide.
 - La partie est enregistrée à chaque tour (« Reprendre le casse » au menu). Chaque casse fini est gardé avec sa graine et ses gestes dans `%USERPROFILE%\AppData\LocalLow\iomino\Fric-Frac\casses`.
 
 ## Ce qui change par rapport à la version Godot
@@ -29,6 +29,14 @@ Autres soins apportés dans cette version :
 - Son contrôlé par la mesure (`Editor/AudioReport.cs`, résultat dans `Logs/son.txt`) : aucune saturation ; les raccords des boucles sont fondus au chargement.
 - Boutons en laiton bruni à lettres crème, plus lisibles.
 - « Son butin est perdu » n'est écrit que si le voleur portait quelque chose.
+- Les pieds ne glissent plus : la foulée de chaque marche est mesurée sur le squelette (`Editor/GaitReport.cs`, résultat dans `Logs/foulee.txt`) et l'animation est jouée à la vitesse du déplacement. Avant, les gardes avançaient neuf fois plus vite que leur pas et les voleurs cinq fois. Les voleurs marchent accroupis le long d'une courbe lisse au lieu de zigzaguer de case en case.
+- Le carnet tient en haut à droite (repliable d'un clic sur son titre ou avec L) au lieu de prendre tout le bord de l'écran.
+- Les boutons des gestes s'effacent pendant la marche, la ronde et les dés.
+- Les meubles déjà vidés n'ont plus qu'une étiquette pâle.
+- Une lueur douce suit le voleur dont c'est le tour.
+- Le voleur fait face à la porte ou à la fenêtre qu'il force ; la lanterne des gardes ne brûle plus le carrelage en tache blanche.
+- « + 30 000 F » monte au-dessus du voleur qui trouve un butin ; record de la bande sur la feuille de fin, par mode et par allure.
+- Vérifié dans la version construite : 1280 × 720, 1440 × 900, 1920 × 1080 en fenêtre et en plein écran ; partie quittée puis reprise au même tour ; tour de rôle à 3 joueurs.
 
 ## Essais sans joueur
 
@@ -41,6 +49,7 @@ Après `FricFrac.exe --` :
 - `ouvert` : plateau ouvert, tout est visible.
 - `tours=N` : nuit raccourcie à N tours (pour voir l'aube vite).
 - `vitesse=X` : vitesse du joueur automatique (8 par défaut).
+- `sauver` : le joueur automatique écrit quand même la sauvegarde et le film du casse (sinon les essais ne touchent pas aux fichiers du joueur).
 - `film=dossier` (avec `film_max=N`) : enregistre l'écran en images 960 × 540, 12 par seconde de jeu, à assembler en vidéo.
 
 Le journal du jeu : `%USERPROFILE%\AppData\LocalLow\iomino\Fric-Frac\Player.log` (ou `-logFile` à la ligne de commande).
