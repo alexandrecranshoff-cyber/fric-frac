@@ -11,6 +11,7 @@ Le même jeu que la version Godot (mêmes règles, mêmes modèles, matières, s
 ## Ce qui change par rapport à la version Godot
 
 - **Le voleur poursuivi ne disparaît plus.** Dans Godot, le brouillard était calculé sur l'état final de la partie pendant que l'écran rejouait encore les gestes : un voleur pris à la fin d'un tour de garde disparaissait dès le début de la poursuite. Ici l'écran tient son propre état « montré », avancé événement par événement ; le voleur reste visible, le garde court jusqu'à lui, l'arrête, puis il quitte le plateau.
+- **Le tour de table ne se dérègle plus quand les gardes prennent un voleur.** Dans Godot, si la marche des gardes arrêtait le voleur qui devait jouer ensuite, le jeu passait au suivant sans finir le tour de table : le premier voleur rejouait dans le même tour, les gardes perdaient le reste de leur marche et l'horloge de l'aube prenait du retard. Test : `tour_de_table_quand_le_suivant_est_pris`.
 
 Autres soins apportés dans cette version :
 

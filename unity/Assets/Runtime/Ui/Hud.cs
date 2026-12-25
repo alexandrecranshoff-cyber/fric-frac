@@ -96,6 +96,7 @@ namespace FricFrac.Ui
             cards.style.alignItems = Align.FlexStart;
             game.Add(cards);
             var right = Ui.WoodPanel(18);
+            right.AddToClassList("ff-panneau");
             right.style.position = Position.Absolute; right.style.right = 16; right.style.top = 14;
             right.style.width = 380; right.style.alignItems = Align.FlexEnd;
             game.Add(right);
@@ -369,11 +370,13 @@ namespace FricFrac.Ui
             var panel = root.panel;
             // Les étiquettes ne passent jamais sous un panneau de l'interface (fiches, horloge, carnet, aide).
             var covers = new List<Rect>();
-            foreach (var child in game.Children())
+            var panels = new List<VisualElement> { log, dicePanel, breakPanel, helpPanel, actions };
+            foreach (var card in cards.Children()) panels.Add(card);
+            foreach (var child in game.Children()) if (child.ClassListContains("ff-panneau")) panels.Add(child);
+            foreach (var child in panels)
             {
-                if (child == tagLayer || child.pickingMode == PickingMode.Ignore || child.resolvedStyle.display == DisplayStyle.None || child.resolvedStyle.opacity < 0.05f) continue;
+                if (child == null || child.resolvedStyle.display == DisplayStyle.None || child.resolvedStyle.opacity < 0.05f) continue;
                 var r = child.worldBound;
-                if (r.width > 1700 && r.height > 900) continue;
                 covers.Add(new Rect(r.x - 12, r.y - 34, r.width + 24, r.height + 40));
             }
             for (int i = 0; i < tagLabels.Count; i++)

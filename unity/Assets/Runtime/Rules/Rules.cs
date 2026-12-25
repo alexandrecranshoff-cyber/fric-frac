@@ -905,7 +905,31 @@ namespace FricFrac
                 events.Add(new Ev("game_over"));
                 return events;
             }
-            if (!state.GetPawn(state.Order[state.TurnIndex]).InPlay) state.TurnIndex = NextIndex(state);
+            // Défaut de la version Godot corrigé : si les gardes ont pris le voleur suivant pendant leur
+            // marche, on ne saute pas simplement au suivant. Quand ce saut fait le tour de la table, le
+            // tour de table se termine vraiment (fin de la marche des gardes, tour suivant, aube) ; sinon
+            // un voleur rejouait dans le même tour de table et l'horloge prenait du retard.
+            if (!state.GetPawn(state.Order[state.TurnIndex]).InPlay)
+            {
+                int after = NextIndex(state);
+                if (!wraps && after <= state.TurnIndex)
+                {
+                    events.Add(new Ev("house") { ["steps"] = 0 });
+                    Guards.HousePhase(state, GuardSteps(state, true), events);
+                    Recover(state, events, -1);
+                    state.TableRound += 1;
+                    BeginRound(state);
+                    if (state.MaxRounds > 0 && state.TableRound > state.MaxRounds) Dawn(state, events);
+                    if (!AnyonePlaying(state))
+                    {
+                        state.Over = true;
+                        events.Add(new Ev("game_over"));
+                        return events;
+                    }
+                    if (!state.GetPawn(state.Order[after]).InPlay) after = NextIndex(state);
+                }
+                state.TurnIndex = after;
+            }
             BeginTurn(state, events);
             return events;
         }

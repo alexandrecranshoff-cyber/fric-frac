@@ -738,7 +738,7 @@ namespace FricFrac.Ui
                     bool gain = entry.S("effet") == "butin";
                     if (gain) Sound.Play("butin");
                     var roll = e.RollAt("roll");
-                    if (autoFolder != "" && autoVisited.Add("des")) StartCoroutine(SnapLater("des", 0.5f));
+                    if (autoFolder != "" && autoVisited.Add("des")) StartCoroutine(SnapLater("des", 0.85f));
                     yield return hud.ShowDice(roll.Faces, $"Butin : {roll.Total}", gain ? $"<color=#d9a441>{text}</color>" : text);
                     hud.AddLog($"Butin ({roll.Total}) : {(gain ? $"<color=#d9a441>{text}</color>" : text)}");
                     break;
@@ -951,7 +951,7 @@ namespace FricFrac.Ui
             // Une phrase d'épilogue, comme la dernière ligne d'un fait divers.
             var thieves = State.Thieves();
             int free = thieves.Count(t => t.Status == Status.Escaped), rich = ranking.Count(r => r.Total > 0);
-            string epilogue = free == 0 ? "Au matin, toute la bande dort au dépôt."
+            string epilogue = free == 0 ? (State.TableRound > State.MaxRounds && State.MaxRounds > 0 ? "Le jour s'est levé sur la villa : toute la bande dort au dépôt." : "Avant l'aube, toute la bande a fini au dépôt.")
                 : rich == 0 ? "Ils ont filé dans la nuit… les poches vides."
                 : free == thieves.Count ? "Personne n'a rien vu : le casse fera la une des journaux."
                 : "Une partie de la bande a filé avec le magot ; les autres causeront au commissariat.";

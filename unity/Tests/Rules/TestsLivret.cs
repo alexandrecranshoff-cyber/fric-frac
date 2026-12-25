@@ -76,6 +76,21 @@ static partial class Tests
         Eq(Of(ev, "arrest")[0].Int("guard"), a.Id);
     }
 
+    /// Défaut de la version Godot : le voleur suivant pris pendant la marche des gardes faisait rejouer
+    /// le premier voleur dans le même tour de table.
+    static void T_tour_de_table_quand_le_suivant_est_pris()
+    {
+        var s = Game(Eqp(new string[0], new string[0]));
+        var t2 = Put(Thief(s, 1), C(16, 12));
+        Guards.UpdateSight(s, new List<Ev>());
+        Eq(s.CurrentThief.Id, Thief(s, 0).Id);
+        var ev = TurnFlow.EndTurn(s);
+        Eq(t2.Status, Status.Arrested, "le garde A prend le second voleur pendant sa marche");
+        Eq(s.CurrentThief.Id, Thief(s, 0).Id);
+        Eq(s.TableRound, 2, "le premier voleur rejoue au tour de table suivant");
+        Eq(Of(ev, "turn").Last().Int("round"), 2);
+    }
+
     static void T_gardes_pas_vu_derriere_un_mur()
     {
         var s = Game(); var t = Put(Thief(s), C(17, 12)); Guards.UpdateSight(s, new List<Ev>()); False(t.Seen);
