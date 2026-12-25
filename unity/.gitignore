@@ -1,0 +1,31 @@
+# Unity : fichiers recréés à l'ouverture du projet
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/Builds/
+/MemoryCaptures/
+/Captures/
+*.csproj
+!/Tests/Rules/Rules.Tests.csproj
+*.sln
+*.slnx
+.vs/
+Tests/Rules/bin/
+Tests/Rules/obj/
+Tests/godot/copie/
+# Copies des assets et des données du dépôt (source : ../assets et ../data), refaites par Sync.Run
+/Assets/Resources/Data/
+/Assets/Resources/Data.meta
+/Assets/Resources/Models/
+/Assets/Resources/Models.meta
+/Assets/Resources/Textures/
+/Assets/Resources/Textures.meta
+/Assets/Resources/Audio/
+/Assets/Resources/Audio.meta
+/Assets/Resources/Fonts/
+/Assets/Resources/Fonts.meta
+/Assets/Resources/Ui/
+/Assets/Resources/Ui.meta
+/Logs_*.txt

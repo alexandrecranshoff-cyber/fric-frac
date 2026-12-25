@@ -1,0 +1,216 @@
+using System;
+using System.Collections;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using FricFrac.View;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+
+namespace FricFrac.Ui
+{
+    /// Scène unique du jeu : la villa de nuit (construite une fois), le menu, puis les parties.
+    /// Lancement direct pour les essais, après « -- » :
+    ///   partie [solo|jour|tour_de_role] joueurs=N graine=N ouvert reprendre   lance une partie
+    ///   auto=N        joue N tours de voleur tout seul (graine=… pour la fixer)
+    ///   capture=dossier  images de contrôle (une par tour joué avec auto, sinon une seule après attente=s)
+    ///   vitrine=dossier  plateau ouvert, meubles découverts : gros plans des pièces, puis quitte
+    ///   fps           mesure des images par seconde dans le journal
+    public sealed class Main : MonoBehaviour
+    {
+        public static string[] Args = new string[0];
+        public static string Arg(string key, string fallback = "")
+        {
+            foreach (var a in Args) if (a.StartsWith(key + "=")) return a.Substring(key.Length + 1);
+            return fallback;
+        }
+        public static bool Has(string flag) => Args.Contains(flag);
+
+        public GameData Data;
+        public VillaView Villa;
+        public Overlay Overlay;
+        public CameraRig Camera;
+        public Hud Hud;
+        public Light Moon;
+        Volume volume;
+        GameView game;
+        Menu menu;
+        GameObject optionsHost;
+
+        public static string SaveFolder => Path.Combine(Application.persistentDataPath, "casses");
+        public static string AutosavePath => Path.Combine(Application.persistentDataPath, "casse_en_cours.json");
+
+        void Awake()
+        {
+            var all = Environment.GetCommandLineArgs();
+            int dash = Array.IndexOf(all, "--");
+            Args = dash >= 0 ? all.Skip(dash + 1).ToArray() : new string[0];
+            CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
+            Application.targetFrameRate = 120;
+            QualitySettings.vSyncCount = 1;
+            GameData.Reader = name => Resources.Load<TextAsset>("Data/" + Path.GetFileNameWithoutExtension(name))?.text;
+            Data = GameData.Load();
+            Settings.Changed = ApplyQuality;
+        }
+
+        void Start()
+        {
+            BuildNight();
+            Villa = VillaView.Create(transform, new VillaPlan(Data.Villa));
+            Overlay = Overlay.Create(transform, Villa.Outline);
+            Camera = CameraRig.Create(transform);
+            var size = Villa.Plan.Size;
+            float maxY = Geo.Center(new Cell(0, size.h - 1)).y;
+            Camera.Limits = new Rect(-2, -(maxY + 8), size.w + 4, maxY + 10);
+            var mid = Villa.Middle();
+            Camera.SetHome(Geo.W(mid), 0f, 1.1f, 27f);
+            Hud = Hud.Create(transform);
+            Hud.Cam = Camera.Cam;
+            Hud.ShowGame(false);
+            optionsHost = new GameObject("Options");
+            optionsHost.transform.SetParent(transform, false);
+            var optRoot = Ui.Document(optionsHost, 40);
+            var opts = OptionsPanel.Build(() => optionsHost.SetActive(false));
+            optRoot.Add(opts);
+            optionsHost.SetActive(false);
+            Hud.OpenOptions = () => { optionsHost.SetActive(true); var r = optionsHost.GetComponent<UnityEngine.UIElements.UIDocument>().rootVisualElement; r.Clear(); r.Add(OptionsPanel.Build(() => optionsHost.SetActive(false))); };
+            ApplyQuality();
+            if (Arg("capture") == "" && Arg("auto") == "" && Arg("vitrine") == "") Settings.ApplyWindow();
+            if (Arg("capture") != "" && Arg("auto") == "" && Arg("vitrine") == "") StartCoroutine(CaptureLater(Arg("capture")));
+            if (Has("fps")) StartCoroutine(MeasureFps());
+            if (Arg("auto") != "" || Has("partie") || Arg("vitrine") != "")
+            {
+                var mode = Has("jour") ? "jour" : Has("tour_de_role") ? "tour_de_role" : "solo";
+                StartGame(new StartChoice
+                {
+                    Mode = mode, Players = int.Parse(Arg("joueurs", mode == "tour_de_role" ? "2" : "1")),
+                    Open = Has("ouvert") || Arg("vitrine") != "", Resume = Has("reprendre"),
+                }, Arg("graine") != "" ? long.Parse(Arg("graine")) : -1);
+            }
+            else ShowMenu();
+        }
+
+        public void ShowMenu()
+        {
+            if (game != null) { Destroy(game.gameObject); game = null; }
+            Hud.ShowGame(false); Hud.HideEnd(); Hud.ShowPause(false); Hud.HidePass(); Hud.ShowHelp(false);
+            Overlay.ClearAll();
+            Time.timeScale = 1f;
+            Sound.Ambience(false);
+            Sound.Music("menu");
+            Sound.StopAllSteps();
+            bool canResume = File.Exists(AutosavePath);
+            string note = "";
+            if (canResume)
+            {
+                try { var o = Json.ParseObj(File.ReadAllText(AutosavePath)); note = o.ContainsKey("resume") ? o.S("resume") : ""; }
+                catch { canResume = false; }
+            }
+            menu = Menu.Create(transform, canResume, note);
+            menu.Start = c => StartGame(c, -1);
+            menu.Quit = QuitGame;
+        }
+
+        public void StartGame(StartChoice choice, long seed)
+        {
+            if (menu != null) { Destroy(menu.gameObject); menu = null; }
+            if (game != null) Destroy(game.gameObject);
+            game = GameView.Create(this, choice, seed);
+        }
+
+        public void QuitGame()
+        {
+            Sound.StopAllSteps();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+
+        // --- Lumière de nuit ---
+
+        void BuildNight()
+        {
+            RenderSettings.ambientMode = AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.16f, 0.2f, 0.34f);
+            RenderSettings.ambientEquatorColor = new Color(0.09f, 0.1f, 0.16f);
+            RenderSettings.ambientGroundColor = new Color(0.05f, 0.045f, 0.04f);
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.Linear;
+            RenderSettings.fogColor = new Color(0.043f, 0.063f, 0.125f);
+            RenderSettings.fogStartDistance = 70f;
+            RenderSettings.fogEndDistance = 170f;
+            var moonGo = new GameObject("Lune");
+            moonGo.transform.SetParent(transform, false);
+            moonGo.transform.rotation = Quaternion.Euler(52f, 35f, 0f);
+            Moon = moonGo.AddComponent<Light>();
+            Moon.type = LightType.Directional;
+            Moon.color = new Color(0.62f, 0.72f, 1f);
+            Moon.intensity = 0.42f;
+            Moon.shadows = LightShadows.Soft;
+            Moon.shadowStrength = 0.75f;
+            var vgo = new GameObject("Effets d'image");
+            vgo.transform.SetParent(transform, false);
+            volume = vgo.AddComponent<Volume>();
+            volume.isGlobal = true;
+            var profile = ScriptableObject.CreateInstance<VolumeProfile>();
+            var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
+            var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(0.9f); bloom.threshold.Override(0.95f); bloom.scatter.Override(0.68f);
+            bloom.tint.Override(new Color(1f, 0.85f, 0.65f));
+            var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.34f); vig.smoothness.Override(0.45f); vig.color.Override(new Color(0.01f, 0.01f, 0.03f));
+            var col = profile.Add<ColorAdjustments>(true); col.postExposure.Override(0.45f); col.contrast.Override(12f); col.saturation.Override(-6f);
+            var wb = profile.Add<WhiteBalance>(true); wb.temperature.Override(-8f);
+            var grain = profile.Add<FilmGrain>(true); grain.intensity.Override(0.16f); grain.type.Override(FilmGrainLookup.Thin1);
+            volume.profile = profile;
+        }
+
+        /// Niveaux de qualité : définition du rendu, lissage, ombres, effets d'image.
+        void ApplyQuality()
+        {
+            int q = Settings.Quality;
+            if (GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
+            {
+                urp.renderScale = q == 0 ? 0.75f : 1f;
+                urp.msaaSampleCount = q <= 0 ? 1 : q == 1 ? 2 : 4;
+                urp.shadowDistance = q == 0 ? 45f : 70f;
+            }
+            if (Moon != null) Moon.shadows = q == 0 ? LightShadows.Hard : LightShadows.Soft;
+            if (volume != null)
+                foreach (var c in volume.profile.components)
+                    if (c is FilmGrain || c is Bloom) c.active = q >= 2 || c is Bloom && q >= 1;
+        }
+
+        // --- Contrôles ---
+
+        IEnumerator CaptureLater(string file)
+        {
+            float wait = float.Parse(Arg("attente", "6"), CultureInfo.InvariantCulture);
+            yield return new WaitForSecondsRealtime(wait);
+            yield return Capture(file);
+            QuitGame();
+        }
+
+        public static IEnumerator Capture(string file)
+        {
+            yield return new WaitForEndOfFrame();
+            var dir = Path.GetDirectoryName(file);
+            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+            var tex = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(file, tex.EncodeToPNG());
+            Destroy(tex);
+            Debug.Log("FRICFRAC capture " + file);
+        }
+
+        IEnumerator MeasureFps()
+        {
+            while (true)
+            {
+                int frames = 0; float worst = 0, t0 = Time.realtimeSinceStartup;
+                while (Time.realtimeSinceStartup - t0 < 5f) { worst = Mathf.Max(worst, Time.unscaledDeltaTime); frames++; yield return null; }
+                Debug.Log($"FRICFRAC images : {frames / 5f:F0} par seconde, pire image {worst * 1000f:F0} ms");
+            }
+        }
+    }
+}
