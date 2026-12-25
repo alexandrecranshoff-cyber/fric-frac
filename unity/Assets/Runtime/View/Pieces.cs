@@ -502,10 +502,13 @@ namespace FricFrac.View
             glass.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             var light = new GameObject("lumiere").AddComponent<Light>();
             light.transform.SetParent(t, false);
+            // La source est posée un peu au-dessus du verre : sans cela, la lanterne tenue bas brûlait le
+            // carrelage clair à ses pieds en tache blanche.
+            light.transform.localPosition = new Vector3(0f, 0.55f, 0f);
             light.type = LightType.Point;
             light.color = new Color(1f, 0.76f, 0.48f);
-            light.intensity = 2.2f;
-            light.range = 4.5f;
+            light.intensity = 1.7f;
+            light.range = 5f;
             light.shadows = LightShadows.None;
             light.gameObject.AddComponent<Flicker>();
             return t;

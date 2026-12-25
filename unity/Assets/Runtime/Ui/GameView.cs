@@ -751,7 +751,12 @@ namespace FricFrac.Ui
                     hud.AddLog($"{Cap(p.Name)} force {what}{(noise == 0 ? " sans bruit" : $" (bruit à {Ui.Cells(noise)})")}.");
                     Sound.Play(BreakInSound(kind));
                     if (target.IsFurniture) pieces.Face(p.Id, pieces.FurnitureNodes[target.Furniture].position);
-                    else StartCoroutine(villa.Swing(pieces.Display[p.Id].Pos));
+                    else
+                    {
+                        // Il se tourne vers la porte ou la fenêtre qu'il force, au lieu de la forcer de dos.
+                        if (target.Cell != Cell.None) pieces.Face(p.Id, Geo.World(target.Cell));
+                        StartCoroutine(villa.Swing(pieces.Display[p.Id].Pos));
+                    }
                     yield return pieces.Gesture(p, target.IsFurniture ? "ramasser" : "ouvrir_porte", 1.3f);
                     if (e.Has("side")) pieces.SetShown(p.Id, pieces.Display[p.Id].Pos, e.Int("side"));
                     yield return Shift(p);
