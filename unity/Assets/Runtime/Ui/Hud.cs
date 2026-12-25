@@ -517,6 +517,13 @@ namespace FricFrac.Ui
         float fpsTime; int fpsFrames;
         void Update()
         {
+            // Carnet : une ligne qui ne tient plus en entier sous le titre est cachée, au lieu d'être coupée.
+            if (logLines != null && logLines.childCount > 0)
+                foreach (var line in logLines.Children())
+                {
+                    var v = line.layout.y >= -0.5f ? UnityEngine.UIElements.Visibility.Visible : UnityEngine.UIElements.Visibility.Hidden;
+                    if (line.style.visibility != v) line.style.visibility = v;
+                }
             if (!View.Settings.ShowFps) { if (fps.text != "") fps.text = ""; return; }
             fpsTime += Time.unscaledDeltaTime; fpsFrames++;
             if (fpsTime >= 0.5f) { fps.text = $"{fpsFrames / fpsTime:F0} images/s"; fpsTime = 0; fpsFrames = 0; }

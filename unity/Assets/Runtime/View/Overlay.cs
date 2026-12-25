@@ -13,12 +13,21 @@ namespace FricFrac.View
         static readonly Dictionary<string, (float h, float inset, int queue)> Layers = new Dictionary<string, (float, float, int)>
         {
             { Guard, (0.036f, 1f, 1) }, { Reach, (0.04f, 0.86f, 2) }, { Noise, (0.046f, 0.92f, 3) },
-            { Path, (0.052f, 0.7f, 4) }, { Marks, (VillaView.EnclosureHeight + 0.03f, 0.32f, 6) }, { Hover, (0.058f, 0.94f, 5) }, { Fog, (VillaView.WallHeight + 0.06f, 1.0f, 20) },
+            { Path, (0.052f, 0.7f, 4) }, { Marks, (VillaView.EnclosureHeight + 0.12f, 0.46f, 6) }, { Hover, (0.058f, 0.94f, 5) }, { Fog, (VillaView.WallHeight + 0.06f, 1.0f, 20) },
         };
 
         VillaOutline outline;
         readonly Dictionary<string, MeshFilter> meshes = new Dictionary<string, MeshFilter>();
         readonly Dictionary<string, Dictionary<Cell, Color>> painted = new Dictionary<string, Dictionary<Cell, Color>>();
+
+        /// Les marques du mur battent doucement, pour qu'on voie tout de suite où cliquer.
+        void Update()
+        {
+            if (!meshes.TryGetValue(Marks, out var mf)) return;
+            var mat = mf.GetComponent<MeshRenderer>().sharedMaterial;
+            float a = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 4f);
+            mat.SetColor("_Color", new Color(1f, 1f, 1f, a));
+        }
 
         public static Overlay Create(Transform parent, VillaOutline outline)
         {

@@ -124,7 +124,7 @@ namespace FricFrac.Ui
                 yield return new WaitForSeconds(1.2f);
                 if (!PlayerPrefs.HasKey("aide_vue")) { PlayerPrefs.SetInt("aide_vue", 1); hud.ShowHelp(true); }
             }
-            cam.SetHome(Geo.World(new Cell(13, 20)), 0f, 1.0f, 17f);
+            cam.SetHome(Geo.World(new Cell(13, 17)), 0f, 1.0f, 17f);
             cam.Snap(Geo.W(villa.Middle()), -18f, 1.6f, 34f);
             yield return SweepHome(1.6f);
             yield return Play(events);
@@ -608,6 +608,8 @@ namespace FricFrac.Ui
         {
             if (p == null || pieces == null) return;
             var goal = p.Status != Status.Escaped && p.Status != Status.Arrested ? pieces.PositionOf(p.Id) : Geo.W(villa.Middle());
+            // Voleur dans la rue ou sur le mur : on cadre aussi la villa, plutôt que la chaussée d'en face.
+            if (p.Status == Status.Outside) goal = Vector3.Lerp(goal, Geo.World(new Cell(13, 13)), 0.4f);
             cam.Focus(goal, time);
         }
 
@@ -1041,7 +1043,7 @@ namespace FricFrac.Ui
                 round = State.TableRound;
                 var t = State.CurrentThief;
                 if (t != null) viewer = t.Player;
-                cam.SetHome(Geo.World(new Cell(13, 20)), 0f, 1.0f, 17f);
+                cam.SetHome(Geo.World(new Cell(13, 17)), 0f, 1.0f, 17f);
                 Refresh();
                 Focus(t);
                 if (mode == "tour_de_role" && t != null) hud.ShowPass($"Joueur {t.Player}, à vous : {t.Name}.");
