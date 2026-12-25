@@ -964,9 +964,22 @@ namespace FricFrac
 
         static bool AnyonePlaying(GameState state) => state.Thieves().Any(t => t.InPlay);
 
+        /// Allure des gardes, réglée au lancement de la partie (« allure » dans la configuration) :
+        /// « jeu » (défaut) : six cases par tour de table, réglage du jeu vidéo ;
+        /// « livret » : une case par voleur qui joue, comme le dit le livret (trois cases en solo) ;
+        /// « vive » : huit cases par tour de table.
+        public static int GuardBudget(GameState state)
+        {
+            int standard = state.Data.Regles.O("gardes").I("cases_par_tour_de_table");
+            var pace = state.Config != null && state.Config.ContainsKey("allure") ? state.Config.S("allure") : "jeu";
+            if (pace == "livret") return Math.Max(state.RoundPlayers, 1);
+            if (pace == "vive") return standard + 2;
+            return standard;
+        }
+
         static int GuardSteps(GameState state, bool last)
         {
-            int budget = state.Data.Regles.O("gardes").I("cases_par_tour_de_table");
+            int budget = GuardBudget(state);
             int due = budget;
             if (!last) due = Math.Min(budget, state.TurnsDone * budget / Math.Max(state.RoundPlayers, 1));
             int steps = Math.Max(due - state.GuardStepsDone, 0);

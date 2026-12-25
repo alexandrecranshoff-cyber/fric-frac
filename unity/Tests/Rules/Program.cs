@@ -85,6 +85,9 @@ static partial class Program
             Console.WriteLine($"Parties gloutonnes : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, pris par un garde {Invariants.ByGuard}, à l'aube {Invariants.AtDawn}, incohérences {Invariants.Problems}"); Invariants.ByGuard = Invariants.AtDawn = 0;
             errors += ge;
         }
+        foreach (var pace in new[] { "jeu", "livret", "vive" })
+        {
+            Pilot.Pace = pace;
         {
             Pilot.Careful = true;
             int ge = 0, gesc = 0, garr = 0, gforced = 0, gitems = 0, grich = 0, gkills = 0, gko = 0; long gloot = 0; long gcmd = 0; int over = 0;
@@ -106,9 +109,11 @@ static partial class Program
                 }
                 catch (Exception e) { ge++; Console.WriteLine($"partie gloutonne {9000 + g} : {e}"); if (ge > 3) break; }
             }
-            Console.WriteLine($"Parties prudentes : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, pris par un garde {Invariants.ByGuard}, à l'aube {Invariants.AtDawn}, incohérences {Invariants.Problems}"); Invariants.ByGuard = Invariants.AtDawn = 0;
+            Console.WriteLine($"Parties prudentes, allure {pace} : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, pris par un garde {Invariants.ByGuard}, à l'aube {Invariants.AtDawn}, incohérences {Invariants.Problems}"); Invariants.ByGuard = Invariants.AtDawn = 0;
             errors += ge; Pilot.Careful = false;
         }
+        }
+        Pilot.Pace = "";
         return errors == 0 ? 0 : 1;
     }
 
@@ -163,6 +168,8 @@ public static class Pilot
 
     /// Pilote glouton : force ce qui se présente, va vers les meubles pleins, sort avec le butin.
     public static bool Careful;
+    public static string Pace = "";
+    static bool Chased(GameState s, Pawn t) => s.Guards().Any(g => g.Status == Status.Active && g.ChaseId == t.Id);
     static Cell NearestWall(GameState s, Cell from)
     {
         Cell best = new Cell(13, 21); int d = 999;
@@ -175,7 +182,9 @@ public static class Pilot
     }
     public static GameState PlayGreedy(GameData data, long seed, out int commands)
     {
-        var state = GameSetup.NewGame(data, seed, GameSetup.SoloConfig(data));
+        var config = GameSetup.SoloConfig(data);
+        if (Pace != "") config["allure"] = Pace;
+        var state = GameSetup.NewGame(data, seed, config);
         var rng = new GodotRng((ulong)(seed * 13 + 5));
         TurnFlow.StartGame(state);
         commands = 0; int actions = 0;
@@ -200,7 +209,7 @@ public static class Pilot
                 {
                     var gates = TurnOptions.GateCells(state, t); var climbs = TurnOptions.ClimbCells(state, t); var jumps = TurnOptions.JumpCells(state, t);
                     if (jumps.Count > 0) c = Command.Jump(jumps[rng.RandiRange(0, jumps.Count - 1)]);
-                    else if ((t.Status == Status.Outside || t.Loot.Count > 0 || state.TableRound > 18) && climbs.Count + gates.Count > 0)
+                    else if ((t.Status == Status.Outside || t.Loot.Count > 0 || state.TableRound > 18 || (Careful && Chased(state, t))) && climbs.Count + gates.Count > 0)
                         c = rng.RandiRange(0, 1) == 0 && gates.Count > 0 ? Command.Gate(gates[0]) : climbs.Count > 0 ? Command.Climb(climbs[rng.RandiRange(0, climbs.Count - 1)]) : Command.Gate(gates[0]);
                 }
                 if (c == null)
@@ -208,7 +217,7 @@ public static class Pilot
                     var reach = TurnOptions.Reachable(state, t);
                     if (reach.Count > 0)
                     {
-                        Cell goal = t.Loot.Count > 0 || state.TableRound > 18 ? NearestWall(state, t.Pos) : state.Furniture.Where(f => !f.Emptied).Select(f => f.Head).OrderBy(h => Hex.Distance(h, t.Pos)).DefaultIfEmpty(new Cell(13, 10)).First();
+                        Cell goal = t.Loot.Count > 0 || state.TableRound > 18 || (Careful && Chased(state, t)) ? NearestWall(state, t.Pos) : state.Furniture.Where(f => !f.Emptied).Select(f => f.Head).OrderBy(h => Hex.Distance(h, t.Pos)).DefaultIfEmpty(new Cell(13, 10)).First();
                         var guards = state.Guards().Where(g => g.Status == Status.Active).Select(g => g.Pos).ToList();
                         double Danger(Cell c) => Careful ? guards.Sum(gp => Math.Max(0, 4 - Hex.Distance(gp, c)) * 3.0) : 0;
                         var best = reach.OrderBy(kv => Hex.Distance(kv.Key, goal) + Danger(kv.Key) + rng.Randf() * 1.5).First();

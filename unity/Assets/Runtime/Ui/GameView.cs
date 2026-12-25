@@ -90,12 +90,14 @@ namespace FricFrac.Ui
                     config = GameSetup.HotSeatConfig(data, Enumerable.Range(0, players).Select(i => keys[i % keys.Count]).ToList());
                 }
                 else config = GameSetup.SoloConfig(data);
+                config["allure"] = Main.Arg("allure") != "" ? Main.Arg("allure") : View.Settings.Pace;
                 // Essai : tours=N raccourcit la nuit (pour voir l'aube sans jouer 24 tours).
                 if (Main.Arg("tours") != "") config["tours"] = double.Parse(Main.Arg("tours"));
                 State = GameSetup.NewGame(data, seed, config);
                 Setup();
                 var title = mode == "solo" ? "Le casse, en solo" : mode == "jour" ? "Le casse du jour" : "Tour de rôle";
-                hud.AddLog($"<b>{title}</b> · graine {seed}");
+                var pace = State.Config.ContainsKey("allure") ? State.Config.S("allure") : "jeu";
+                hud.AddLog($"<b>{title}</b> · graine {seed}" + (pace == "livret" ? " · gardes au pas du livret" : pace == "vive" ? " · gardes vifs" : ""));
                 if (State.MaxRounds > 0) hud.AddLog($"Le jour se lève dans {State.MaxRounds} tours. Entrez par la grille ou par le mur.");
                 StartCoroutine(Opening(TurnFlow.StartGame(State)));
             }

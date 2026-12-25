@@ -83,6 +83,14 @@ namespace FricFrac.Ui
             Paint();
             openBox.clicked += () => { open = !open; Paint(); };
             openBox.style.alignSelf = Align.Center;
+            // Allure des gardes : le réglage du jeu vidéo par défaut, celle du livret pour une nuit plus clémente en solo.
+            var paceBox = box.Put(Ui.TextButton("", null, 21));
+            string[] paces = { "livret", "jeu", "vive" };
+            string[] paceNames = { "Gardes au pas du livret (plus clément)", "Gardes au pas du jeu (normal)", "Gardes vifs (difficile)" };
+            void PaintPace() => paceBox.text = Ui.Fr("◂  " + paceNames[System.Array.IndexOf(paces, View.Settings.Pace) < 0 ? 1 : System.Array.IndexOf(paces, View.Settings.Pace)] + "  ▸");
+            PaintPace();
+            paceBox.clicked += () => { int i = System.Array.IndexOf(paces, View.Settings.Pace); View.Settings.Pace = paces[(i + 1 + paces.Length) % paces.Length]; PaintPace(); };
+            paceBox.style.alignSelf = Align.Center; paceBox.style.marginTop = -6;
             var bottom = box.Put(Ui.Row(12));
             bottom.Put(Ui.BrassButton("Options", () => Ui.Show(options, true), 24)).style.flexGrow = 1;
             bottom.Put(Ui.BrassButton("Quitter", () => Quit?.Invoke(), 24)).style.flexGrow = 1;

@@ -91,6 +91,15 @@ static partial class Tests
         Eq(Of(ev, "turn").Last().Int("round"), 2);
     }
 
+    /// Allure des gardes : six cases par tour de table (jeu), une par voleur (livret), huit (vive).
+    static void T_gardes_allure()
+    {
+        var s = Game(Eqp(new string[0], new string[0], new string[0]));
+        Eq(TurnFlow.GuardBudget(s), 6);
+        s.Config["allure"] = "livret"; Eq(TurnFlow.GuardBudget(s), 3, "une case par voleur qui joue");
+        s.Config["allure"] = "vive"; Eq(TurnFlow.GuardBudget(s), 8);
+    }
+
     static void T_gardes_pas_vu_derriere_un_mur()
     {
         var s = Game(); var t = Put(Thief(s), C(17, 12)); Guards.UpdateSight(s, new List<Ev>()); False(t.Seen);

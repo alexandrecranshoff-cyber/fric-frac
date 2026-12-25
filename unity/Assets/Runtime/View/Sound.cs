@@ -15,6 +15,9 @@ namespace FricFrac.View
         public static bool ShowFps { get => PlayerPrefs.GetInt("fps", 0) == 1; set => PlayerPrefs.SetInt("fps", value ? 1 : 0); }
         /// Vitesse du film des gestes : 1 normal, 2 rapide.
         public static float Speed { get => PlayerPrefs.GetFloat("vitesse", 1f); set => PlayerPrefs.SetFloat("vitesse", value); }
+        /// Allure des gardes pour les nouvelles parties : « jeu » (six cases par tour de table, défaut),
+        /// « livret » (une case par voleur, comme le livret) ou « vive » (huit cases).
+        public static string Pace { get => PlayerPrefs.GetString("allure", "jeu"); set => PlayerPrefs.SetString("allure", value); }
         public static System.Action Changed;
 
         public static void ApplyWindow()
