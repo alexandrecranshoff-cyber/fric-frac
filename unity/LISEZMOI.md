@@ -1,0 +1,40 @@
+# Fric-Frac, version Unity
+
+Le même jeu que la version Godot (mêmes règles, mêmes modèles, matières, sons et images d'interface), refait sous Unity 6 (6000.7.1f1, URP Forward+).
+
+## Jouer
+
+- Construire : `Unity.exe -batchmode -quit -projectPath unity -executeMethod Build.Windows`, puis lancer `unity/Builds/Windows/FricFrac.exe`.
+- Commandes : clic gauche pour marcher, grimper, sauter ou forcer un meuble ; boutons du bas pour forcer une porte ou une fenêtre, attaquer, sortir ; Entrée : fin du tour ; Espace enfoncée : accélérer ; clic droit glissé : tourner la caméra (ou A et E) ; molette : zoom ; flèches ou ZQSD : déplacer la vue ; Début : vue de départ ; Échap : pause ; F1 : aide.
+- La partie est enregistrée à chaque tour (« Reprendre le casse » au menu). Chaque casse fini est gardé avec sa graine et ses gestes dans `%USERPROFILE%\AppData\LocalLow\iomino\Fric-Frac\casses`.
+
+## Ce qui change par rapport à la version Godot
+
+- **Le voleur poursuivi ne disparaît plus.** Dans Godot, le brouillard était calculé sur l'état final de la partie pendant que l'écran rejouait encore les gestes : un voleur pris à la fin d'un tour de garde disparaissait dès le début de la poursuite. Ici l'écran tient son propre état « montré », avancé événement par événement ; le voleur reste visible, le garde court jusqu'à lui, l'arrête, puis il quitte le plateau.
+
+Autres soins apportés dans cette version :
+
+- Les étiquettes des meubles ne passent jamais sous les panneaux de l'interface.
+- Les textes s'accordent : « la Chatte est prise », « l'armoire », « une armoire ».
+- Les arbres qui cachent un pion s'effacent et ne gardent que leur ombre.
+- Le carnet du casse s'ajuste à son contenu et fait pâlir les lignes anciennes.
+- Phrase d'épilogue sur la feuille de fin.
+
+## Essais sans joueur
+
+Après `FricFrac.exe --` :
+
+- `auto=N capture=dossier graine=N` : le joueur automatique joue N tours de voleur et photographie chaque tour, la première effraction, le premier tirage de butin (`des.png`) et la fin.
+- `partie capture=f.png attente=8` (ajouter `ecran=pause` ou `ecran=options`) : une photo de la partie.
+- `vitrine=dossier` : plateau ouvert, une photo de chaque pièce.
+- `partie fps` : note dans le journal le temps de calcul et de carte graphique de chaque image.
+- `ouvert` : plateau ouvert, tout est visible.
+
+Le journal du jeu : `%USERPROFILE%\AppData\LocalLow\iomino\Fric-Frac\Player.log` (ou `-logFile` à la ligne de commande).
+
+## Organisation
+
+- `Assets/Runtime/Rules` : règles en C# pur, sans Unity. Tests : `Tests/Rules` (`dotnet run -c Release -- 300` avec le dotnet fourni par Unity) : tests du livret, 300 parties au hasard, sauvegardes rejouées.
+- `Assets/Runtime/View` : villa, pions et meubles, calques de cases et brouillard, caméra, son.
+- `Assets/Runtime/Ui` : menu, interface de partie, options, déroulé des gestes (`GameView`).
+- `Assets/Editor` : `Sync` copie `../assets` et `../data` dans `Assets/Resources` (copies ignorées par git), `Setup` règle le projet, `Build` construit la version PC.
