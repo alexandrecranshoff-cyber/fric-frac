@@ -163,6 +163,7 @@ namespace FricFrac.Ui
         void Update()
         {
             if (State == null) return;
+            if (pieces != null) villa.ClearTrees(pieces.Nodes.Values.Where(n => n.gameObject.activeSelf).Select(n => n.position));
             if (Input.GetKeyDown(KeyCode.Escape)) Escape();
             if (Input.GetKeyDown(KeyCode.F1)) hud.ToggleHelp();
             bool fast = Input.GetKey(KeyCode.Space) && !paused;
@@ -339,7 +340,7 @@ namespace FricFrac.Ui
         }
 
         string LockName(TurnOptions.Lock l) =>
-            l.Target.IsFurniture ? "le " + FurnitureName(State.GetFurniture(l.Target.Furniture)) : OpeningNames.TryGetValue(l.Kind, out var n) ? n : "la serrure";
+            l.Target.IsFurniture ? The(FurnitureName(State.GetFurniture(l.Target.Furniture))) : OpeningNames.TryGetValue(l.Kind, out var n) ? n : "la serrure";
 
         Cell LockCenter(TurnOptions.Lock l) => l.Target.IsFurniture ? State.GetFurniture(l.Target.Furniture).Head : l.Target.Cell;
 
@@ -559,8 +560,9 @@ namespace FricFrac.Ui
         {
             var thief = State?.CurrentThief;
             if (thief == null) return "";
-            if (thief.SkipsTurn) return $"{thief.Name} passe son tour.";
+            if (thief.SkipsTurn) return $"{Cap(thief.Name)} passe son tour.";
             if (thief.Status == Status.Outside) return $"{Cap(thief.Name)} attend dans la rue : cliquez la grille ou une case du mur d'enceinte.";
+            if (thief.Ap <= 0) return $"{Cap(thief.Name)} n'a plus de points · Entrée : fin du tour.";
             return $"{Cap(thief.Name)} : {Ui.Points(thief.Ap)}. Cliquez une case éclairée · Entrée : fin du tour.";
         }
 
@@ -698,7 +700,7 @@ namespace FricFrac.Ui
                     MemoryOf(viewer).Furniture.Add(f.Id);
                     pieces.Dress(f);
                     pieces.SetFurnitureVisible(f, true);
-                    hud.AddLog($"{Cap(p.Name)} découvre un {FurnitureName(f)}.");
+                    hud.AddLog($"{Cap(p.Name)} découvre {A(FurnitureName(f))}.");
                     Sound.Play("tiroir", -10f);
                     yield return new WaitForSeconds(0.3f);
                     break;
@@ -713,7 +715,7 @@ namespace FricFrac.Ui
                 {
                     var kind = e.Str("kind");
                     var target = (Target)e["target"];
-                    var what = OpeningNames.TryGetValue(kind, out var n) ? n : "le " + data.Mobilier.O("types").O(kind).S("nom");
+                    var what = OpeningNames.TryGetValue(kind, out var n) ? n : The(data.Mobilier.O("types").O(kind).S("nom"));
                     int noise = e.Int("noise");
                     hud.AddLog($"{Cap(p.Name)} force {what}{(noise == 0 ? " sans bruit" : $" (bruit à {Ui.Cells(noise)})")}.");
                     Sound.Play(BreakInSound(kind));
@@ -1050,6 +1052,11 @@ namespace FricFrac.Ui
             return p.Name;
         }
 
+        static readonly HashSet<string> FeminineNames = new HashSet<string> { "armoire", "commode", "table", "malle", "bibliothèque" };
+        /// « l'armoire », « le lit » ; « une armoire », « un lit ».
+        static string The(string name) => "aeiouéèêhAEIOUÉ".IndexOf(name[0]) >= 0 ? "l'" + name : (FeminineNames.Contains(name) ? "la " : "le ") + name;
+        static string A(string name) => (FeminineNames.Contains(name) ? "une " : "un ") + name;
+
         string FurnitureName(Furniture f) => f.Revealed ? data.Mobilier.O("types").O(f.Type).S("nom") : "meuble";
 
         string LootText(Pawn t)
@@ -1097,6 +1104,7 @@ namespace FricFrac.Ui
                 main.QuitGame();
                 yield break;
             }
+            while (busy) yield return null;
             var thief = State.CurrentThief;
             if (thief == null) yield break;
             if (autoActions == 0)

@@ -39,7 +39,7 @@ static partial class Program
     static int Simulate(int games)
     {
         var data = GameData.Load();
-        int errors = 0, escaped = 0, arrested = 0, alarms = 0; long commands = 0; long loot = 0;
+        int errors = 0, escaped = 0, arrested = 0, alarms = 0, forced = 0, items = 0, richEscapes = 0; long commands = 0; long loot = 0;
         var outcomes = new Dictionary<string, int>();
         for (int g = 0; g < games; g++)
         {
@@ -53,12 +53,14 @@ static partial class Program
                     if (t.Status == Status.Escaped) escaped++;
                     if (t.Status == Status.Arrested) arrested++;
                     loot += Fence.Of(state, t).Total;
+                    items += t.Loot.Count; if (t.Status == Status.Escaped && t.Loot.Count > 0) richEscapes++;
                 }
                 if (state.Alarm) alarms++;
+                forced += state.Furniture.Count(f => f.Forced);
             }
             catch (Exception e) { errors++; Console.WriteLine($"partie {5000 + g} : {e}"); if (errors > 3) break; }
         }
-        Console.WriteLine($"Parties au hasard : {games}, {errors} erreurs, {commands} gestes, voleurs sortis {escaped}, pris {arrested}, alarme dans {alarms} parties, butin moyen {loot / Math.Max(games, 1)} F");
+        Console.WriteLine($"Parties au hasard : {games}, {errors} erreurs, {commands} gestes, voleurs sortis {escaped}, pris {arrested}, alarme dans {alarms} parties, butin moyen {loot / Math.Max(games, 1)} F, meubles forcés {forced}, objets pris {items}, sortis avec butin {richEscapes}");
         return errors == 0 ? 0 : 1;
     }
 

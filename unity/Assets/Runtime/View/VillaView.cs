@@ -364,7 +364,8 @@ namespace FricFrac.View
             var rect = EnclosureRect;
             var outside = new Rect(rect.x - SidewalkWidth, rect.y - SidewalkWidth, rect.width + 2 * SidewalkWidth, rect.height + 2 * SidewalkWidth);
             var far = new Rect(rect.x - 170, rect.y - 170, rect.width + 340, rect.height + 340);
-            Kit("uni", Surroundings).Top(Geo.Box(far.center, far.size * 0.5f), -0.06f);
+            // Les jardins voisins : pelouse sombre tout autour, la rue passe au sud.
+            Kit("herbe", new Color(0.42f, 0.46f, 0.4f)).Top(Geo.Box(far.center, far.size * 0.5f), -0.06f, 2.5f);
             var road = new Rect(far.x, outside.yMax, far.width, RoadWidth);
             Kit("asphalte").Top(Geo.Box(road.center, road.size * 0.5f), -0.04f, 3f);
             foreach (var band in new[] {
@@ -384,16 +385,57 @@ namespace FricFrac.View
 
         // --- Arbres, décor ---
 
+        public readonly List<Transform> TreeNodes = new List<Transform>();
+        readonly HashSet<Transform> cleared = new HashSet<Transform>();
+
+        /// Les arbres qui cachent un pion (à moins de deux mètres de lui) ne gardent que leur ombre.
+        public void ClearTrees(IEnumerable<Vector3> around)
+        {
+            var now = new HashSet<Transform>();
+            foreach (var t in TreeNodes)
+                foreach (var p in around)
+                {
+                    var d = t.position - p; d.y = 0;
+                    if (d.sqrMagnitude < 2.2f * 2.2f) { now.Add(t); break; }
+                }
+            foreach (var t in TreeNodes)
+            {
+                bool hide = now.Contains(t);
+                if (hide == cleared.Contains(t)) continue;
+                foreach (var r in t.GetComponentsInChildren<Renderer>())
+                    r.shadowCastingMode = hide ? ShadowCastingMode.ShadowsOnly : ShadowCastingMode.On;
+                if (hide) cleared.Add(t); else cleared.Remove(t);
+            }
+        }
+
         void BuildTrees()
         {
             var model = Resources.Load<GameObject>("Models/arbre");
             if (model == null) return;
+            // Arbres des propriétés voisines, à l'ouest, à l'est et au nord (jamais sur la rue).
+            var rect = EnclosureRect;
+            var near = new Rect(rect.x - SidewalkWidth - 1.5f, rect.y - SidewalkWidth - 1.5f, rect.width + 2 * SidewalkWidth + 3f, rect.height + SidewalkWidth + 1.5f);
+            var rng = new System.Random(1906);
+            int placed = 0;
+            for (int i = 0; i < 400 && placed < 34; i++)
+            {
+                var p = new Vector2(rect.x - 16 + (float)rng.NextDouble() * (rect.width + 32), rect.y - 14 + (float)rng.NextDouble() * (rect.height + 14));
+                if (near.Contains(p)) continue;
+                var o = Instantiate(model, transform);
+                Mats.Adopt(o);
+                o.name = "arbre_voisin";
+                o.transform.localPosition = Geo.W(p);
+                o.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 360f, 0);
+                o.transform.localScale = Vector3.one * (0.9f + (float)rng.NextDouble() * 0.5f);
+                placed++;
+            }
             foreach (var c in Plan.Trees)
             {
                 var rnd = new System.Random(c.X * 7919 + c.Y * 104729);
                 var t = Instantiate(model, transform);
                 Mats.Adopt(t);
                 t.name = "arbre";
+                TreeNodes.Add(t.transform);
                 t.transform.localPosition = Geo.World(c) + new Vector3((float)rnd.NextDouble() * 0.3f - 0.15f, 0, (float)rnd.NextDouble() * 0.3f - 0.15f);
                 t.transform.localRotation = Quaternion.Euler(0, (float)rnd.NextDouble() * 360f, 0);
                 t.transform.localScale = Vector3.one * (0.85f + (float)rnd.NextDouble() * 0.3f);
