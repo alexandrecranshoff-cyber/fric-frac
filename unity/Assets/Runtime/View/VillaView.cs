@@ -582,7 +582,14 @@ namespace FricFrac.View
     public sealed class Flicker : MonoBehaviour
     {
         Light l; float baseI, seed;
+        /// Multiplie l'éclat (lampes montées pendant l'alerte) ; Nervous : flamme plus agitée.
+        public float Gain = 1f, Nervous = 0f;
         void Start() { l = GetComponent<Light>(); baseI = l.intensity; seed = Random.value * 100f; }
-        void Update() { l.intensity = baseI * (0.88f + 0.12f * Mathf.PerlinNoise(seed, Time.time * 2.3f)); }
+        void Update()
+        {
+            float calm = 0.88f + 0.12f * Mathf.PerlinNoise(seed, Time.time * 2.3f);
+            float jump = 0.75f + 0.25f * Mathf.PerlinNoise(seed, Time.time * 9f);
+            l.intensity = baseI * Gain * Mathf.Lerp(calm, jump, Nervous);
+        }
     }
 }

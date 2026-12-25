@@ -71,6 +71,8 @@ namespace FricFrac.Ui
         {
             root = Ui.Document(gameObject, 10);
             game = Ui.Column(); Ui.Fill(game); root.Add(game);
+            game.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("opacity") };
+            game.style.transitionDuration = new List<TimeValue> { new TimeValue(0.6f, TimeUnit.Second) };
             tagLayer = new VisualElement { pickingMode = PickingMode.Ignore }; Ui.Fill(tagLayer); game.Add(tagLayer);
             BuildTop();
             BuildLog();
@@ -286,6 +288,54 @@ namespace FricFrac.Ui
             Ui.Outline(toast, 0.2f);
             toast.style.opacity = 0;
             game.Add(toast);
+        }
+
+        // --- Mise en scène d'ouverture : bandes noires de cinéma et légendes ---
+
+        VisualElement barTop, barBottom; Label caption;
+        public bool CinemaOn { get; private set; }
+
+        /// Bandes noires en haut et en bas ; l'interface de jeu s'efface pendant ce temps.
+        public void Cinema(bool on)
+        {
+            if (barTop == null)
+            {
+                barTop = Bar(true); barBottom = Bar(false);
+                caption = Ui.Text("", 30, new Color(0.93f, 0.86f, 0.72f), true, false);
+                caption.style.unityFontStyleAndWeight = FontStyle.Italic;
+                caption.style.position = Position.Absolute; caption.style.left = 0; caption.style.right = 0; caption.style.bottom = 34;
+                caption.style.unityTextAlign = TextAnchor.MiddleCenter;
+                caption.style.opacity = 0;
+                caption.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("opacity") };
+                caption.style.transitionDuration = new List<TimeValue> { new TimeValue(0.6f, TimeUnit.Second) };
+                caption.pickingMode = PickingMode.Ignore;
+                root.Add(caption);
+            }
+            CinemaOn = on;
+            barTop.style.height = on ? 120 : 0;
+            barBottom.style.height = on ? 120 : 0;
+            if (!on) caption.style.opacity = 0;
+            game.style.opacity = on ? 0f : 1f;
+        }
+
+        VisualElement Bar(bool top)
+        {
+            var b = new VisualElement { pickingMode = PickingMode.Ignore };
+            b.style.position = Position.Absolute; b.style.left = 0; b.style.right = 0;
+            if (top) b.style.top = 0; else b.style.bottom = 0;
+            b.style.height = 0;
+            b.style.backgroundColor = new Color(0.005f, 0.005f, 0.01f, 1f);
+            b.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("height") };
+            b.style.transitionDuration = new List<TimeValue> { new TimeValue(0.7f, TimeUnit.Second) };
+            root.Add(b);
+            return b;
+        }
+
+        public void Caption(string text)
+        {
+            if (caption == null) return;
+            caption.text = Ui.Fr(text);
+            caption.style.opacity = text == "" ? 0f : 1f;
         }
 
         public void Banner(string text, Color color, float seconds = 1.8f)

@@ -128,6 +128,14 @@ namespace FricFrac.Ui
             void PaintP() => fp.text = Ui.Fr("Images par seconde : " + (Settings.ShowFps ? "affichées" : "cachées"));
             PaintP();
             fp.clicked += () => { Settings.ShowFps = !Settings.ShowFps; PaintP(); };
+            var cu = col.Put(Ui.BrassButton("", null, 22));
+            void PaintC() => cu.text = Ui.Fr("Gros plans : " + (Settings.CloseUps ? "oui" : "non"));
+            PaintC();
+            cu.clicked += () => { Settings.CloseUps = !Settings.CloseUps; PaintC(); };
+            var op = col.Put(Ui.BrassButton("", null, 22));
+            void PaintO() => op.text = Ui.Fr("Ouverture mise en scène : " + (Settings.Intro ? "oui" : "non"));
+            PaintO();
+            op.clicked += () => { Settings.Intro = !Settings.Intro; PaintO(); };
             var back = col.Put(Ui.BrassButton("Fermer", close, 24));
             back.style.marginTop = 10;
             return veil;

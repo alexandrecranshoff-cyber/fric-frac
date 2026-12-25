@@ -17,6 +17,10 @@ namespace FricFrac.View
         public static float Speed { get => PlayerPrefs.GetFloat("vitesse", 1f); set => PlayerPrefs.SetFloat("vitesse", value); }
         /// Allure des gardes pour les nouvelles parties : « jeu » (six cases par tour de table, défaut),
         /// « livret » (une case par voleur, comme le livret) ou « vive » (huit cases).
+        /// Gros plans de la caméra pendant les effractions et les combats (option, activée par défaut).
+        public static bool CloseUps { get => PlayerPrefs.GetInt("gros_plans", 1) == 1; set => PlayerPrefs.SetInt("gros_plans", value ? 1 : 0); }
+        /// Ouverture mise en scène au début de chaque casse (option, activée par défaut).
+        public static bool Intro { get => PlayerPrefs.GetInt("ouverture", 1) == 1; set => PlayerPrefs.SetInt("ouverture", value ? 1 : 0); }
         public static string Pace { get => PlayerPrefs.GetString("allure", "livret"); set => PlayerPrefs.SetString("allure", value); }
         public static System.Action Changed;
 

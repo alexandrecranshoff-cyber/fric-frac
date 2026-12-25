@@ -111,6 +111,7 @@ namespace FricFrac.Ui
             round = 0;
             Sound.Music(State.Alarm ? "alerte" : "nuit");
             Sound.Ambience(true);
+            SetMood(State.Alarm ? 1f : 0f);
             if (autoTurns > 0) Time.timeScale = Main.Arg("vitesse") != "" ? float.Parse(Main.Arg("vitesse"), System.Globalization.CultureInfo.InvariantCulture) : Main.Has("lent") ? 2f : 8f;
         }
 
@@ -120,17 +121,59 @@ namespace FricFrac.Ui
             cam.Snap(Geo.W(villa.Middle()), -18f, 1.6f, 34f);
             Refresh();
             busy = true;
-            if (autoTurns == 0 && !Main.Has("vite") && Main.Arg("vitrine") == "" && Main.Arg("capture") == "")
-            {
-                hud.Banner("Neuilly, une heure du matin", Ui.Accent, 2.2f);
-                yield return new WaitForSeconds(1.2f);
-                if (!PlayerPrefs.HasKey("aide_vue")) { PlayerPrefs.SetInt("aide_vue", 1); hud.ShowHelp(true); }
-            }
+            bool interactive = autoTurns == 0 && !Main.Has("vite") && Main.Arg("vitrine") == "" && Main.Arg("capture") == "";
             cam.SetHome(Geo.World(new Cell(13, 17)), 0f, 1.0f, 17f);
-            cam.Snap(Geo.W(villa.Middle()), -18f, 1.6f, 34f);
-            yield return SweepHome(1.6f);
+            if (interactive && View.Settings.Intro || Main.Has("intro"))
+                yield return Intro();
+            else
+            {
+                cam.Snap(Geo.W(villa.Middle()), -18f, 1.6f, 34f);
+                yield return SweepHome(1.6f);
+            }
+            if (interactive && !PlayerPrefs.HasKey("aide_vue")) { PlayerPrefs.SetInt("aide_vue", 1); hud.ShowHelp(true); }
             yield return Play(events);
             AfterPlay();
+        }
+
+        /// Ouverture mise en scène : bandes de cinéma, la caméra tourne autour de la villa endormie, puis
+        /// descend vers la grille où attend la bande. Un clic, Espace, Entrée ou Échap la passe.
+        IEnumerator Intro()
+        {
+            hud.Cinema(true);
+            var mid = Geo.W(villa.Middle());
+            var gate = Geo.World(new Cell(13, 20));
+            bool skip = false;
+            float clock = 0f;
+            int said = 0;
+            string[] lines = {
+                "Neuilly, une heure du matin.",
+                "Une villa endormie, deux gardes en ronde, des coffres pleins.",
+                "À la grille, trois voleurs attendent leur heure.",
+            };
+            float[] at = { 0.5f, 3.2f, 6.0f };
+            const float orbit = 5.6f, descent = 2.6f, hold = 1.4f;
+            yield return null;
+            while (clock < orbit + descent + hold)
+            {
+                if (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Escape)) { skip = true; break; }
+                clock += Mathf.Min(Time.unscaledDeltaTime, 0.05f) * Mathf.Max(Time.timeScale, 1f);
+                if (said < lines.Length && clock >= at[said]) hud.Caption(lines[said++]);
+                if (clock < orbit)
+                {
+                    float s = clock / orbit; float e = s * s * (3 - 2 * s);
+                    cam.Snap(mid, Mathf.Lerp(-120f, -14f, e), Mathf.Lerp(1.45f, 1.25f, e), Mathf.Lerp(38f, 30f, e));
+                }
+                else
+                {
+                    float s = Mathf.Clamp01((clock - orbit) / descent); float e = s * s * (3 - 2 * s);
+                    cam.Snap(Vector3.Lerp(mid, gate, e), Mathf.Lerp(-14f, 0f, e), Mathf.Lerp(1.25f, 0.85f, e), Mathf.Lerp(30f, 10f, e));
+                }
+                yield return null;
+            }
+            hud.Caption("");
+            hud.Cinema(false);
+            if (skip) { yield return null; cam.GoHome(); yield break; }
+            yield return SweepHome(1.1f);
         }
 
         IEnumerator SweepHome(float time)
@@ -662,10 +705,30 @@ namespace FricFrac.Ui
                 int guardId = e.Type == "guard_move" ? e.Int("id") : -1;
                 if (stepping >= 0 && guardId != stepping) Sound.StopSteps(1000 + stepping);
                 stepping = guardId;
+                if (closeUp && (e.Type == "guard_move" || e.Type == "turn" || e.Type == "ronde" || e.Type == "house")) EndCloseUp();
                 yield return PlayEvent(e);
             }
+            EndCloseUp();
             Sound.StopAllSteps();
             busy = false;
+        }
+
+        // --- Gros plans : la caméra s'approche pendant une effraction ou un combat, puis revient ---
+
+        bool closeUp; Vector3 closeUpTarget; float closeUpZoom;
+
+        void CloseUp(Vector3 at)
+        {
+            if (!Main.Has("gros_plans") && !View.Settings.CloseUps) return;
+            if (!closeUp) { closeUp = true; closeUpTarget = cam.Target; closeUpZoom = cam.Zoom; }
+            cam.Focus(at, 0.45f, Mathf.Min(closeUpZoom, 9f));
+        }
+
+        void EndCloseUp()
+        {
+            if (!closeUp) return;
+            closeUp = false;
+            cam.Focus(closeUpTarget, 0.55f, closeUpZoom);
         }
 
         Pawn PawnOf(Ev e) => e.Has("id") ? State.GetPawn(e.Int("id")) : null;
@@ -738,6 +801,7 @@ namespace FricFrac.Ui
                 }
                 case "emptied": pieces.Dress(State.GetFurniture(e.Int("furniture"))); break;
                 case "work":
+                    if (openBoard || pieces.IsVisible(p.Id)) CloseUp(pieces.PositionOf(p.Id));
                     hud.AddLog($"{Cap(p.Name)} travaille la serrure : {Ui.Points(e.Int("total"))} (colonne {e.Int("column")}).");
                     Sound.Play("crochetage");
                     yield return pieces.Gesture(p, "aux_aguets", 0.8f);
@@ -794,6 +858,7 @@ namespace FricFrac.Ui
                     if (autoFolder != "" && autoVisited.Add("alerte")) StartCoroutine(SnapLater("alerte", 0.35f));
                     Sound.Play("sifflet", 0f, 0f);
                     Sound.Music("alerte");
+                    StartCoroutine(AlertMood());
                     cam.Shake(0.12f);
                     hud.AddLog("<color=#d8553f>Alerte : les gardes courent vers le bruit.</color>");
                     UpdateClock();
@@ -828,6 +893,7 @@ namespace FricFrac.Ui
                 case "corpse_found": hud.AddLog($"<color=#d8553f>Le garde {State.GetPawn(e.Int("guard")).Name} a trouvé un corps.</color>"); break;
                 case "arrest": yield return Arrest(p, e); break;
                 case "attack":
+                    if (openBoard || pieces.IsVisible(p.Id)) CloseUp(Vector3.Lerp(pieces.PositionOf(p.Id), pieces.PositionOf(e.Int("target")), 0.5f));
                     hud.AddLog($"{Cap(p.Name)} attaque {PawnName(State.GetPawn(e.Int("target")))} {data.Combat.O("modes").O(e.Str("mode")).S("nom")}.");
                     pieces.Face(p.Id, pieces.PositionOf(e.Int("target")));
                     pieces.Face(e.Int("target"), pieces.PositionOf(p.Id));
@@ -970,6 +1036,37 @@ namespace FricFrac.Ui
             pieces.SetStatus(p.Id, Status.Arrested);
             pieces.Place(p);
             UpdateFog();
+        }
+
+        // --- Ambiance d'alerte : les lampes montent et s'agitent, le bord de l'image rougit ---
+
+        void SetMood(float k, float flash = 0f)
+        {
+            if (villa != null)
+                foreach (var l in villa.RoomLamps)
+                {
+                    if (l == null) continue;
+                    var f = l.GetComponent<Flicker>();
+                    if (f != null) { f.Gain = 1f + 0.6f * k; f.Nervous = k; }
+                    l.color = Color.Lerp(VillaView.LampColor, new Color(1f, 0.62f, 0.42f), k);
+                }
+            var v = main.Vignette;
+            if (v != null)
+            {
+                v.color.Override(Color.Lerp(Color.Lerp(new Color(0.01f, 0.01f, 0.03f), new Color(0.16f, 0.01f, 0.01f), k), new Color(0.45f, 0.02f, 0.01f), flash));
+                v.intensity.Override(0.34f + 0.06f * k + 0.12f * flash);
+            }
+        }
+
+        IEnumerator AlertMood()
+        {
+            for (float t = 0; t < 1f; t += Time.deltaTime / 1.6f)
+            {
+                // Un éclair rouge au bord de l'image, puis l'alerte reste en fond, plus sourde.
+                SetMood(t, Mathf.Sin(t * Mathf.PI));
+                yield return null;
+            }
+            SetMood(1f);
         }
 
         IEnumerator Dawn()

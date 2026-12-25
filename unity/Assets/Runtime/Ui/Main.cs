@@ -33,6 +33,7 @@ namespace FricFrac.Ui
         public CameraRig Camera;
         public Hud Hud;
         public Light Moon;
+        public Vignette Vignette;
         Volume volume;
         GameView game;
         Menu menu;
@@ -160,7 +161,7 @@ namespace FricFrac.Ui
             var tone = profile.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES);
             var bloom = profile.Add<Bloom>(true); bloom.intensity.Override(0.9f); bloom.threshold.Override(0.95f); bloom.scatter.Override(0.68f);
             bloom.tint.Override(new Color(1f, 0.85f, 0.65f));
-            var vig = profile.Add<Vignette>(true); vig.intensity.Override(0.34f); vig.smoothness.Override(0.45f); vig.color.Override(new Color(0.01f, 0.01f, 0.03f));
+            var vig = Vignette = profile.Add<Vignette>(true); vig.intensity.Override(0.34f); vig.smoothness.Override(0.45f); vig.color.Override(new Color(0.01f, 0.01f, 0.03f));
             var col = profile.Add<ColorAdjustments>(true); col.postExposure.Override(0.45f); col.contrast.Override(12f); col.saturation.Override(-6f);
             var wb = profile.Add<WhiteBalance>(true); wb.temperature.Override(-8f);
             var grain = profile.Add<FilmGrain>(true); grain.intensity.Override(0.16f); grain.type.Override(FilmGrainLookup.Thin1);
