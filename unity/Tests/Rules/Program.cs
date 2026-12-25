@@ -82,8 +82,32 @@ static partial class Program
                 }
                 catch (Exception e) { ge++; Console.WriteLine($"partie gloutonne {9000 + g} : {e}"); if (ge > 3) break; }
             }
-            Console.WriteLine($"Parties gloutonnes : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, incohérences {Invariants.Problems}");
+            Console.WriteLine($"Parties gloutonnes : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, pris par un garde {Invariants.ByGuard}, à l'aube {Invariants.AtDawn}, incohérences {Invariants.Problems}"); Invariants.ByGuard = Invariants.AtDawn = 0;
             errors += ge;
+        }
+        {
+            Pilot.Careful = true;
+            int ge = 0, gesc = 0, garr = 0, gforced = 0, gitems = 0, grich = 0, gkills = 0, gko = 0; long gloot = 0; long gcmd = 0; int over = 0;
+            for (int g = 0; g < games; g++)
+            {
+                try
+                {
+                    Invariants.Reset();
+                    var st = Pilot.PlayGreedy(data, 9000 + g, out int n); gcmd += n;
+                    if (st.Over) over++; else { ge++; Console.WriteLine($"partie gloutonne {9000 + g} non finie"); }
+                    foreach (var t in st.Thieves())
+                    {
+                        if (t.Status == Status.Escaped) gesc++; if (t.Status == Status.Arrested) garr++;
+                        gitems += t.Loot.Count; if (t.Status == Status.Escaped && t.Loot.Count > 0) grich++;
+                        if (t.HasKilled) gkills++; if (t.HasKnockedOut) gko++;
+                    }
+                    gforced += st.Furniture.Count(f => f.Forced);
+                    gloot += Fence.BandScore(st).total;
+                }
+                catch (Exception e) { ge++; Console.WriteLine($"partie gloutonne {9000 + g} : {e}"); if (ge > 3) break; }
+            }
+            Console.WriteLine($"Parties prudentes : {games}, {ge} erreurs, {gcmd} gestes, sortis {gesc} (dont {grich} avec butin), pris {garr}, meubles forcés {gforced}, butin moyen de la bande {gloot / Math.Max(games, 1)} F, assommés {gko}, tués {gkills}, pris par un garde {Invariants.ByGuard}, à l'aube {Invariants.AtDawn}, incohérences {Invariants.Problems}"); Invariants.ByGuard = Invariants.AtDawn = 0;
+            errors += ge; Pilot.Careful = false;
         }
         return errors == 0 ? 0 : 1;
     }
@@ -138,6 +162,17 @@ public static class Pilot
     }
 
     /// Pilote glouton : force ce qui se présente, va vers les meubles pleins, sort avec le butin.
+    public static bool Careful;
+    static Cell NearestWall(GameState s, Cell from)
+    {
+        Cell best = new Cell(13, 21); int d = 999;
+        for (int x = 0; x < 30; x++) for (int y = 0; y < 26; y++)
+        {
+            var c = new Cell(x, y);
+            if ((s.Plan.IsWall(c) || s.Plan.IsGate(c)) && Hex.Distance(c, from) < d) { d = Hex.Distance(c, from); best = c; }
+        }
+        return best;
+    }
     public static GameState PlayGreedy(GameData data, long seed, out int commands)
     {
         var state = GameSetup.NewGame(data, seed, GameSetup.SoloConfig(data));
@@ -165,7 +200,7 @@ public static class Pilot
                 {
                     var gates = TurnOptions.GateCells(state, t); var climbs = TurnOptions.ClimbCells(state, t); var jumps = TurnOptions.JumpCells(state, t);
                     if (jumps.Count > 0) c = Command.Jump(jumps[rng.RandiRange(0, jumps.Count - 1)]);
-                    else if (t.Status == Status.Outside && climbs.Count + gates.Count > 0)
+                    else if ((t.Status == Status.Outside || t.Loot.Count > 0 || state.TableRound > 18) && climbs.Count + gates.Count > 0)
                         c = rng.RandiRange(0, 1) == 0 && gates.Count > 0 ? Command.Gate(gates[0]) : climbs.Count > 0 ? Command.Climb(climbs[rng.RandiRange(0, climbs.Count - 1)]) : Command.Gate(gates[0]);
                 }
                 if (c == null)
@@ -173,8 +208,10 @@ public static class Pilot
                     var reach = TurnOptions.Reachable(state, t);
                     if (reach.Count > 0)
                     {
-                        Cell goal = t.Loot.Count > 0 ? new Cell(13, 21) : state.Furniture.Where(f => !f.Emptied).Select(f => f.Head).OrderBy(h => Hex.Distance(h, t.Pos)).DefaultIfEmpty(new Cell(13, 10)).First();
-                        var best = reach.OrderBy(kv => Hex.Distance(kv.Key, goal) + rng.Randf() * 1.5).First();
+                        Cell goal = t.Loot.Count > 0 || state.TableRound > 18 ? NearestWall(state, t.Pos) : state.Furniture.Where(f => !f.Emptied).Select(f => f.Head).OrderBy(h => Hex.Distance(h, t.Pos)).DefaultIfEmpty(new Cell(13, 10)).First();
+                        var guards = state.Guards().Where(g => g.Status == Status.Active).Select(g => g.Pos).ToList();
+                        double Danger(Cell c) => Careful ? guards.Sum(gp => Math.Max(0, 4 - Hex.Distance(gp, c)) * 3.0) : 0;
+                        var best = reach.OrderBy(kv => Hex.Distance(kv.Key, goal) + Danger(kv.Key) + rng.Randf() * 1.5).First();
                         c = Command.Move(best.Value.Path);
                     }
                 }
@@ -212,13 +249,15 @@ public static class Pilot
 public static class Invariants
 {
     static readonly HashSet<string> turns = new HashSet<string>();
-    public static int Problems;
+    public static int Problems, ByGuard, AtDawn;
     public static void Reset() => turns.Clear();
 
     static void Report(string what) { if (Problems++ < 12) Console.WriteLine("  INCOHÉRENCE : " + what); }
 
     public static void Check(GameState s, List<Ev> evs)
     {
+        foreach (var e in evs)
+            if (e.Type == "arrest") { if (e.Int("guard") >= 0) ByGuard++; else AtDawn++; }
         foreach (var e in evs)
             if (e.Type == "turn" && !turns.Add($"{e.Int("round")}:{e.Int("id")}"))
                 Report($"le voleur {e.Int("id")} joue deux fois au tour {e.Int("round")}");
