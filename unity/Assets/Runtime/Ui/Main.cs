@@ -208,8 +208,17 @@ namespace FricFrac.Ui
             while (true)
             {
                 int frames = 0; float worst = 0, t0 = Time.realtimeSinceStartup;
-                while (Time.realtimeSinceStartup - t0 < 5f) { worst = Mathf.Max(worst, Time.unscaledDeltaTime); frames++; yield return null; }
-                Debug.Log($"FRICFRAC images : {frames / 5f:F0} par seconde, pire image {worst * 1000f:F0} ms");
+                double cpu = 0, gpu = 0; int timed = 0;
+                var timings = new FrameTiming[1];
+                while (Time.realtimeSinceStartup - t0 < 5f)
+                {
+                    worst = Mathf.Max(worst, Time.unscaledDeltaTime); frames++;
+                    FrameTimingManager.CaptureFrameTimings();
+                    if (FrameTimingManager.GetLatestTimings(1, timings) > 0) { cpu += timings[0].cpuMainThreadFrameTime; gpu += timings[0].gpuFrameTime; timed++; }
+                    yield return null;
+                }
+                // Le temps de calcul compte seul quand l'écran est verrouillé (Windows freine alors l'affichage).
+                Debug.Log($"FRICFRAC images : {frames / 5f:F0} par seconde, pire image {worst * 1000f:F0} ms, calcul {cpu / Mathf.Max(timed, 1):F1} ms, carte graphique {gpu / Mathf.Max(timed, 1):F1} ms");
             }
         }
     }

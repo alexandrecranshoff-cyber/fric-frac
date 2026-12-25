@@ -23,6 +23,7 @@ public static class Setup
         PlayerSettings.defaultScreenWidth = 1920; PlayerSettings.defaultScreenHeight = 1080;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow;
         PlayerSettings.resizableWindow = true;
+        PlayerSettings.enableFrameTimingStats = true; // mesure du temps processeur et carte graphique de chaque image (argument fps)
         PlayerSettings.runInBackground = true; // la musique et les animations continuent quand la fenêtre perd la main
         PlayerSettings.SetGraphicsAPIs(BuildTarget.StandaloneWindows64, new[] { GraphicsDeviceType.Direct3D11, GraphicsDeviceType.Direct3D12 });
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Brotli;

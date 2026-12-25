@@ -270,7 +270,11 @@ namespace FricFrac.Ui
         {
             if (busy || State == null || State.Over) return;
             var events = GameActions.Apply(State, command);
-            if (events.Count == 0 && command.Type != "end_turn") { hud.Toast("Geste impossible"); AutoNext(); return; }
+            if (events.Count == 0 && command.Type != "end_turn")
+            {
+                if (autoTurns > 0) Debug.Log($"FRICFRAC geste refusé : {command.Type} par {State.CurrentThief?.Name} en {State.CurrentThief?.Pos} ({State.CurrentThief?.Ap} PA)");
+                hud.Toast("Geste impossible"); AutoNext(); return;
+            }
             StartCoroutine(PlayThenRefresh(events));
         }
 
@@ -943,6 +947,14 @@ namespace FricFrac.Ui
             hud.SetActions(new List<ActionInfo>()); hud.SetHint("");
             var lines = new List<(string, float, bool)> { ("Fin du casse", 52, true) };
             var ranking = Fence.Ranking(State);
+            // Une phrase d'épilogue, comme la dernière ligne d'un fait divers.
+            var thieves = State.Thieves();
+            int free = thieves.Count(t => t.Status == Status.Escaped), rich = ranking.Count(r => r.Total > 0);
+            string epilogue = free == 0 ? "Au matin, toute la bande dort au dépôt."
+                : rich == 0 ? "Ils ont filé dans la nuit… les poches vides."
+                : free == thieves.Count ? "Personne n'a rien vu : le casse fera la une des journaux."
+                : "Une partie de la bande a filé avec le magot ; les autres causeront au commissariat.";
+            lines.Add(($"<i>{epilogue}</i>", 24, true));
             foreach (var r in ranking)
             {
                 var t = State.GetPawn(r.Id);
@@ -1114,6 +1126,7 @@ namespace FricFrac.Ui
                 if (autoShots > autoTurns) { main.QuitGame(); yield break; }
             }
             autoActions++;
+            Debug.Log($"FRICFRAC bot : {thief.Name} {thief.Status} en {thief.Pos}, {thief.Ap} PA, serrures {locks.Count}, portée {reach.Count}, entrées {entries.Count}, essai {autoActions}");
             if (thief.SkipsTurn || autoActions > 5) { autoActions = 0; Send(Command.EndTurn()); yield break; }
             int lockIndex = -1;
             for (int i = 0; i < locks.Count; i++)
@@ -1146,12 +1159,13 @@ namespace FricFrac.Ui
                     var c = kv.Key;
                     double score = autoRng.NextDouble() * 2 - kv.Value.Cost * 0.1;
                     if (State.Plan.IsOpening(c) && !autoVisited.Contains($"{thief.Id}:{c}")) score += 6;
+                    if (autoVisited.Contains($"pas{thief.Id}:{c}")) score -= 2;
                     foreach (var f in State.Furniture) if (!f.Emptied && f.Cells.Any(fc => Hex.Distance(fc, c) == 1)) score += 3;
                     score -= Hex.Distance(c, goal) * 0.15;
                     if (score > bestScore) { bestScore = score; best = c; }
                 }
                 if (autoShots == 1) { hovered = Cell.None; Hover(best); yield return Snap("chemin"); }
-                autoVisited.Add($"{thief.Id}:{best}");
+                autoVisited.Add($"pas{thief.Id}:{best}");
                 Send(Command.Move(new List<Cell>(reach[best].Path)));
                 yield break;
             }

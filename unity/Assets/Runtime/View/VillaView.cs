@@ -365,7 +365,7 @@ namespace FricFrac.View
             var outside = new Rect(rect.x - SidewalkWidth, rect.y - SidewalkWidth, rect.width + 2 * SidewalkWidth, rect.height + 2 * SidewalkWidth);
             var far = new Rect(rect.x - 170, rect.y - 170, rect.width + 340, rect.height + 340);
             // Les jardins voisins : pelouse sombre tout autour, la rue passe au sud.
-            Kit("herbe", new Color(0.42f, 0.46f, 0.4f)).Top(Geo.Box(far.center, far.size * 0.5f), -0.06f, 2.5f);
+            Kit("uni", Surroundings).Top(Geo.Box(far.center, far.size * 0.5f), -0.06f);
             var road = new Rect(far.x, outside.yMax, far.width, RoadWidth);
             Kit("asphalte").Top(Geo.Box(road.center, road.size * 0.5f), -0.04f, 3f);
             foreach (var band in new[] {
@@ -417,7 +417,7 @@ namespace FricFrac.View
             var near = new Rect(rect.x - SidewalkWidth - 1.5f, rect.y - SidewalkWidth - 1.5f, rect.width + 2 * SidewalkWidth + 3f, rect.height + SidewalkWidth + 1.5f);
             var rng = new System.Random(1906);
             int placed = 0;
-            for (int i = 0; i < 400 && placed < 34; i++)
+            for (int i = 0; i < 400 && placed < 0; i++)
             {
                 var p = new Vector2(rect.x - 16 + (float)rng.NextDouble() * (rect.width + 32), rect.y - 14 + (float)rng.NextDouble() * (rect.height + 14));
                 if (near.Contains(p)) continue;
