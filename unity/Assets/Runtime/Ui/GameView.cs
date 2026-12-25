@@ -114,7 +114,43 @@ namespace FricFrac.Ui
             Sound.Music(State.Alarm ? "alerte" : "nuit");
             Sound.Ambience(true);
             SetMood(State.Alarm ? 1f : 0f);
-            if (autoTurns > 0) Time.timeScale = Main.Arg("vitesse") != "" ? float.Parse(Main.Arg("vitesse"), System.Globalization.CultureInfo.InvariantCulture) : Main.Has("lent") ? 2f : 8f;
+            if (autoTurns > 0) Time.timeScale = AutoSpeed;
+            if (autoTurns > 0 && Main.Has("chahut") && chaos == null) chaos = StartCoroutine(Chaos());
+        }
+
+        float AutoSpeed => Main.Arg("vitesse") != "" ? float.Parse(Main.Arg("vitesse"), System.Globalization.CultureInfo.InvariantCulture) : Main.Has("lent") ? 2f : 8f;
+
+        Coroutine chaos;
+
+        /// Essai de solidité (`chahut`) : pendant que le joueur automatique joue, un faux joueur impatient
+        /// met en pause et reprend en pleine animation, saute les dés, ouvre l'aide, replie le carnet et
+        /// fait tourner la caméra d'un voleur à l'autre. Chaque geste est noté dans le journal.
+        IEnumerator Chaos()
+        {
+            var rng = new System.Random(1906);
+            int count = 0;
+            while (State != null)
+            {
+                yield return new WaitForSecondsRealtime(0.4f + (float)rng.NextDouble() * 1.1f);
+                if (State == null || State.Over || hud.EndOpen) continue;
+                int pick = rng.Next(6);
+                count++;
+                switch (pick)
+                {
+                    case 0:
+                        SetPaused(true);
+                        yield return new WaitForSecondsRealtime(0.3f + (float)rng.NextDouble() * 0.8f);
+                        SetPaused(false);
+                        Time.timeScale = AutoSpeed;
+                        break;
+                    case 1: hud.DiceSkip = true; break;
+                    case 2: hud.ToggleHelp(); yield return new WaitForSecondsRealtime(0.5f); hud.ShowHelp(false); break;
+                    case 3: hud.ToggleLog(); break;
+                    case 4: FocusNextThief(); break;
+                    case 5: if (pieces != null) cam.Shake(0.05f); break;
+                }
+                if (count % 50 == 0) Debug.Log($"FRICFRAC chahut : {count} gestes, occupé {busy}, en pause {paused}");
+            }
         }
 
         IEnumerator Opening(List<Ev> events)
@@ -721,7 +757,7 @@ namespace FricFrac.Ui
 
         void CloseUp(Vector3 at)
         {
-            if (!Main.Has("gros_plans") && !View.Settings.CloseUps) return;
+            if (Main.Has("sans_gros_plans") || !Main.Has("gros_plans") && !View.Settings.CloseUps) return;
             if (!closeUp) { closeUp = true; closeUpTarget = cam.Target; closeUpZoom = cam.Zoom; }
             cam.Focus(at, 0.45f, Mathf.Min(closeUpZoom, 9f));
         }

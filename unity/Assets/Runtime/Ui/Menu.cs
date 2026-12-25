@@ -112,6 +112,8 @@ namespace FricFrac.Ui
     /// Panneau des options, ouvert du menu ou de la pause : volumes, qualité graphique, écran.
     public static class OptionsPanel
     {
+        /// Prévenu quand le joueur change d'ambiance, pour l'appliquer tout de suite.
+        public static Action<string> AmbienceChanged;
         public static VisualElement Build(Action close)
         {
             var veil = Ui.Veil(new Color(0.03f, 0.03f, 0.05f, 0.6f));
@@ -138,6 +140,16 @@ namespace FricFrac.Ui
             void PaintC() => cu.text = Ui.Fr("Gros plans : " + (Settings.CloseUps ? "oui" : "non"));
             PaintC();
             cu.clicked += () => { Settings.CloseUps = !Settings.CloseUps; PaintC(); };
+            var am = col.Put(Ui.BrassButton("", null, 22));
+            void PaintA() => am.text = Ui.Fr("Ambiance : " + Settings.AmbienceNames[Mathf.Max(0, Array.IndexOf(Settings.Ambiences, Settings.Ambience))]);
+            PaintA();
+            am.clicked += () =>
+            {
+                int i = Array.IndexOf(Settings.Ambiences, Settings.Ambience);
+                Settings.Ambience = Settings.Ambiences[(i + 1 + Settings.Ambiences.Length) % Settings.Ambiences.Length];
+                PaintA();
+                AmbienceChanged?.Invoke(Settings.Ambience);
+            };
             var op = col.Put(Ui.BrassButton("", null, 22));
             void PaintO() => op.text = Ui.Fr("Ouverture mise en scène : " + (Settings.Intro ? "oui" : "non"));
             PaintO();

@@ -73,6 +73,7 @@ namespace FricFrac.Ui
             optionsHost = new GameObject("Options");
             optionsHost.transform.SetParent(transform, false);
             var optRoot = Ui.Document(optionsHost, 40);
+            OptionsPanel.AmbienceChanged = ApplyAmbience;
             var opts = OptionsPanel.Build(() => optionsHost.SetActive(false));
             optRoot.Add(opts);
             optionsHost.SetActive(false);
@@ -166,6 +167,44 @@ namespace FricFrac.Ui
             var wb = profile.Add<WhiteBalance>(true); wb.temperature.Override(-8f);
             var grain = profile.Add<FilmGrain>(true); grain.intensity.Override(0.16f); grain.type.Override(FilmGrainLookup.Thin1);
             volume.profile = profile;
+            colorAdj = col; whiteBal = wb;
+            ApplyAmbience(Arg("ambiance") != "" ? Arg("ambiance") : Settings.Ambience);
+        }
+
+        ColorAdjustments colorAdj; WhiteBalance whiteBal;
+
+        /// Trois ambiances pour les pièces, sans toucher aux matières : la lune, le ciel, les lampes et
+        /// l'étalonnage de l'image changent. « nuit » est le réglage d'origine.
+        public void ApplyAmbience(string name)
+        {
+            if (Moon == null || colorAdj == null) return;
+            switch (name)
+            {
+                case "lune":
+                    RenderSettings.ambientSkyColor = new Color(0.2f, 0.26f, 0.42f);
+                    RenderSettings.ambientEquatorColor = new Color(0.11f, 0.13f, 0.2f);
+                    Moon.color = new Color(0.66f, 0.78f, 1f); Moon.intensity = 0.7f;
+                    colorAdj.postExposure.Override(0.5f); colorAdj.saturation.Override(-18f); colorAdj.contrast.Override(16f);
+                    whiteBal.temperature.Override(-18f);
+                    Flicker.Ambience = 0.8f;
+                    break;
+                case "lampes":
+                    RenderSettings.ambientSkyColor = new Color(0.1f, 0.12f, 0.2f);
+                    RenderSettings.ambientEquatorColor = new Color(0.06f, 0.065f, 0.1f);
+                    Moon.color = new Color(0.55f, 0.64f, 0.95f); Moon.intensity = 0.24f;
+                    colorAdj.postExposure.Override(0.6f); colorAdj.saturation.Override(4f); colorAdj.contrast.Override(14f);
+                    whiteBal.temperature.Override(4f);
+                    Flicker.Ambience = 1.7f;
+                    break;
+                default:
+                    RenderSettings.ambientSkyColor = new Color(0.16f, 0.2f, 0.34f);
+                    RenderSettings.ambientEquatorColor = new Color(0.09f, 0.1f, 0.16f);
+                    Moon.color = new Color(0.62f, 0.72f, 1f); Moon.intensity = 0.42f;
+                    colorAdj.postExposure.Override(0.45f); colorAdj.saturation.Override(-6f); colorAdj.contrast.Override(12f);
+                    whiteBal.temperature.Override(-8f);
+                    Flicker.Ambience = 1f;
+                    break;
+            }
         }
 
         /// Niveaux de qualité : définition du rendu, lissage, ombres, effets d'image.
@@ -227,7 +266,8 @@ namespace FricFrac.Ui
                     yield return null;
                 }
                 // Le temps de calcul compte seul quand l'écran est verrouillé (Windows freine alors l'affichage).
-                Debug.Log($"FRICFRAC images : {frames / 5f:F0} par seconde, pire image {worst * 1000f:F0} ms, calcul {cpu / Mathf.Max(timed, 1):F1} ms, carte graphique {gpu / Mathf.Max(timed, 1):F1} ms");
+                long priv = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
+                Debug.Log($"FRICFRAC images : {frames / 5f:F0} par seconde, pire image {worst * 1000f:F0} ms, calcul {cpu / Mathf.Max(timed, 1):F1} ms, carte graphique {gpu / Mathf.Max(timed, 1):F1} ms, mémoire {priv / 1048576} Mo (C# {System.GC.GetTotalMemory(false) / 1048576} Mo)");
             }
         }
     }

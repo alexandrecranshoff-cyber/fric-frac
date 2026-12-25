@@ -23,6 +23,10 @@ namespace FricFrac.View
         public static bool Intro { get => PlayerPrefs.GetInt("ouverture", 1) == 1; set => PlayerPrefs.SetInt("ouverture", value ? 1 : 0); }
         /// Talents des voleurs (option hors livret, désactivée par défaut).
         public static bool Talents { get => PlayerPrefs.GetInt("talents", 0) == 1; set => PlayerPrefs.SetInt("talents", value ? 1 : 0); }
+        /// Ambiance lumineuse : nuit (réglage d'origine), lune (froide et claire), lampes (chaude, intime).
+        public static readonly string[] Ambiences = { "nuit", "lune", "lampes" };
+        public static readonly string[] AmbienceNames = { "nuit bleue (d'origine)", "clair de lune", "lampes à pétrole" };
+        public static string Ambience { get => PlayerPrefs.GetString("ambiance", "nuit"); set => PlayerPrefs.SetString("ambiance", value); }
         public static string Pace { get => PlayerPrefs.GetString("allure", "livret"); set => PlayerPrefs.SetString("allure", value); }
         public static System.Action Changed;
 
