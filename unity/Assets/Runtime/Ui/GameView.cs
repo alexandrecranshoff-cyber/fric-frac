@@ -780,6 +780,9 @@ namespace FricFrac.Ui
                     // On montre la scène : le voleur repéré et le garde qui l'a vu.
                     cam.Focus(Vector3.Lerp(pieces.PositionOf(p.Id), pieces.PositionOf(g.Id), 0.5f), 0.35f);
                     pieces.Face(g.Id, pieces.PositionOf(p.Id));
+                    int gid = g.Id;
+                    hud.Exclaim(() => pieces.PositionOf(gid));
+                    if (autoFolder != "" && autoVisited.Add("repere")) StartCoroutine(SnapLater("repere", 0.3f));
                     hud.Banner($"{Cap(p.Name)} est {Agree(p, "repéré")} !", Ui.Danger);
                     Sound.Play("sifflet", -3f);
                     hud.AddLog($"<color=#d8553f>Le garde {g.Name} a vu {p.Name}.</color>");

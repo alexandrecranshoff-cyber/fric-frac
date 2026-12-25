@@ -355,6 +355,38 @@ namespace FricFrac.Ui
 
         public void CloseBreakIn() => Ui.Show(breakPanel, false);
 
+        // --- Point d'exclamation au-dessus d'un garde qui repère un voleur ---
+
+        public void Exclaim(System.Func<Vector3> where, float seconds = 1.6f) => StartCoroutine(ExclaimRun(where, seconds));
+
+        IEnumerator ExclaimRun(System.Func<Vector3> where, float seconds)
+        {
+            var l = Ui.Text("!", 88, Ui.Danger, true, true);
+            l.style.position = Position.Absolute;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            l.style.textShadow = new TextShadow { offset = new Vector2(0, 3), blurRadius = 6, color = new Color(0, 0, 0, 0.9f) };
+            l.pickingMode = PickingMode.Ignore;
+            tagLayer.Add(l);
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                var panel = root.panel;
+                if (Cam != null && panel != null)
+                {
+                    var sp = Cam.WorldToScreenPoint(where() + Vector3.up * 2.3f);
+                    var p = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(sp.x, Screen.height - sp.y));
+                    // Petit bond à l'apparition, puis fondu à la fin.
+                    float pop = t < 0.18f ? Mathf.Lerp(0.3f, 1.25f, t / 0.18f) : Mathf.Lerp(1.25f, 1f, Mathf.Clamp01((t - 0.18f) / 0.15f));
+                    l.style.left = p.x; l.style.top = p.y - 10f * Mathf.Sin(Mathf.Min(t, 0.3f) / 0.3f * Mathf.PI);
+                    l.style.scale = new Scale(Vector3.one * pop);
+                    l.style.opacity = Mathf.Clamp01((seconds - t) / 0.3f);
+                    l.style.translate = new Translate(new Length(-50, LengthUnit.Percent), new Length(-100, LengthUnit.Percent));
+                    Ui.Show(l, sp.z > 0);
+                }
+                yield return null;
+            }
+            l.RemoveFromHierarchy();
+        }
+
         // --- Étiquettes sur la maquette ---
 
         public void SetTags(List<Tag> tags)
