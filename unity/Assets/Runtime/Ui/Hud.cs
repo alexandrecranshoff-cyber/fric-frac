@@ -456,6 +456,8 @@ namespace FricFrac.Ui
         /// Le rapport du casse, imprimé sur papier : une ligne par élément (titre, voleurs, bilan).
         public void ShowEnd(List<(string text, float size, bool title)> lines)
         {
+            if (bannerRun != null) StopCoroutine(bannerRun);
+            banner.style.opacity = 0;
             endSheet.Clear();
             var col = endSheet.Put(Ui.Column(10));
             col.style.alignItems = Align.Stretch;

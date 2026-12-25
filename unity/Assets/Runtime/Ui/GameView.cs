@@ -90,6 +90,8 @@ namespace FricFrac.Ui
                     config = GameSetup.HotSeatConfig(data, Enumerable.Range(0, players).Select(i => keys[i % keys.Count]).ToList());
                 }
                 else config = GameSetup.SoloConfig(data);
+                // Essai : tours=N raccourcit la nuit (pour voir l'aube sans jouer 24 tours).
+                if (Main.Arg("tours") != "") config["tours"] = double.Parse(Main.Arg("tours"));
                 State = GameSetup.NewGame(data, seed, config);
                 Setup();
                 var title = mode == "solo" ? "Le casse, en solo" : mode == "jour" ? "Le casse du jour" : "Tour de rôle";
@@ -528,12 +530,17 @@ namespace FricFrac.Ui
             return t + ". La cible riposte si elle tient debout.";
         }
 
+        /// Nombre d'objets que chaque voleur portait au dernier affichage des fiches (les règles vident
+        /// le butin au moment de l'arrestation, avant que l'écran ne la montre).
+        readonly Dictionary<int, int> carried = new Dictionary<int, int>();
+
         void UpdateCards()
         {
             var list = new List<CardInfo>();
             var current = State.CurrentThief;
             foreach (var t in State.Thieves())
             {
+                carried[t.Id] = t.Loot.Count;
                 if (mode == "tour_de_role" && t.Player != viewer && t != current) { }
                 var gear = string.Join(", ", t.Equipment.Select(i => data.Item(i).S("nom")));
                 var status = Agree(t, StatusNames.TryGetValue(t.Status, out var s) ? s : "");
@@ -898,7 +905,7 @@ namespace FricFrac.Ui
             Sound.Play("coup", -4f);
             Sound.Play("sifflet", -6f);
             cam.Shake(0.1f);
-            hud.AddLog($"<color=#d8553f>{Cap(p.Name)} est {Agree(p, "arrêté")}, son butin est perdu.</color>");
+            hud.AddLog($"<color=#d8553f>{Cap(p.Name)} est {Agree(p, "arrêté")}{(carried.TryGetValue(p.Id, out var had) && had > 0 ? ", son butin est perdu" : "")}.</color>");
             if (pieces.Actors.TryGetValue(p.Id, out var a) && a.Has("aux_aguets")) a.Play("aux_aguets");
             yield return new WaitForSeconds(1.1f);
             pieces.SetStatus(p.Id, Status.Arrested);
