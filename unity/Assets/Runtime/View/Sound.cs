@@ -63,10 +63,47 @@ namespace FricFrac.View
             return s;
         }
 
+        /// Sons joués en boucle : leur raccord est fondu à la première lecture.
+        static readonly HashSet<string> Loops = new HashSet<string> { "menu", "nuit", "alerte", "ambiance_nuit", "pas_garde", "pas_voleur" };
+
         AudioClip Clip(string name)
         {
-            if (!clips.TryGetValue(name, out var c)) clips[name] = c = Resources.Load<AudioClip>("Audio/" + name);
+            if (!clips.TryGetValue(name, out var c))
+            {
+                c = Resources.Load<AudioClip>("Audio/" + name);
+                if (c != null && Loops.Contains(name)) c = Seamless(c);
+                clips[name] = c;
+            }
             return c;
+        }
+
+        /// Mesure de la nuit (Editor/AudioReport) : « menu », « alerte » et « pas_garde » sautent au raccord
+        /// fin → début, ce qui s'entend comme un clic à chaque tour de boucle. On fond les 40 dernières
+        /// millisecondes dans le début : la boucle devient continue. Sans effet si le son ne se lit pas.
+        static AudioClip Seamless(AudioClip clip)
+        {
+            try
+            {
+                int ch = clip.channels, frames = clip.samples;
+                int fade = Mathf.Min(frames / 4, clip.frequency * 40 / 1000);
+                if (fade < 16 || !clip.LoadAudioData()) return clip;
+                var data = new float[frames * ch];
+                if (!clip.GetData(data, 0)) return clip;
+                int keep = frames - fade;
+                var outData = new float[keep * ch];
+                System.Array.Copy(data, outData, keep * ch);
+                for (int i = 0; i < fade; i++)
+                {
+                    float w = (float)i / fade;
+                    for (int c = 0; c < ch; c++)
+                        outData[i * ch + c] = data[i * ch + c] * w + data[(keep + i) * ch + c] * (1 - w);
+                }
+                var made = AudioClip.Create(clip.name, keep, ch, clip.frequency, false);
+                made.SetData(outData, 0);
+                Debug.Log($"FRICFRAC boucle fondue : {clip.name} ({fade} trames)");
+                return made;
+            }
+            catch (System.Exception e) { Debug.LogWarning("FRICFRAC boucle non fondue " + clip.name + " : " + e.Message); return clip; }
         }
 
         static float Db(float db) => Mathf.Pow(10f, db / 20f);
