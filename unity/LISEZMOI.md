@@ -46,6 +46,8 @@ Autres soins apportés dans cette version :
 - **Ambiance d'alerte** : à l'alarme, un éclair rouge au bord de l'image, puis les lampes de la villa montent, rougissent et s'agitent jusqu'à la fin.
 - **Talents des voleurs** (case au menu, hors règles du livret, décochée par défaut) : la Chatte retombe toujours sur ses pattes, l'Apache frappe avec +1, le Gros bras force avec une case de bruit en moins. Mesure sur 300 parties d'un pilote prudent au pas du livret : 34 % de voleurs sortis au lieu de 29 %. Test : `talents_en_option`.
 
+- **Trois ambiances** (options) : nuit bleue d'origine (par défaut), clair de lune (plus froid et plus clair), lampes à pétrole (lune basse, lampes plus vives). Seuls la lune, le ciel, l'éclat des lampes et l'étalonnage changent ; les matières d'origine ne sont pas touchées. Captures côte à côte : `Captures/ambiances_*.jpg`.
+
 La version d'avant ces idées est marquée `version-sure-2026-12-25` dans git.
 
 ## Essais sans joueur
@@ -60,6 +62,8 @@ Après `FricFrac.exe --` :
 - `tours=N` : nuit raccourcie à N tours (pour voir l'aube vite).
 - `vitesse=X` : vitesse du joueur automatique (8 par défaut).
 - `intro` : joue l'ouverture même en essai ; `talents` : talents des voleurs ; `gros_plans` : gros plans forcés.
+- `ambiance=nuit|lune|lampes` ; `sans_gros_plans`.
+- `chahut` : essai de solidité, un faux joueur impatient met en pause et reprend en pleine animation, saute les dés, ouvre l'aide, replie le carnet, change de voleur suivi. `fps` note aussi la mémoire.
 - `sauver` : le joueur automatique écrit quand même la sauvegarde et le film du casse (sinon les essais ne touchent pas aux fichiers du joueur).
 - `film=dossier` (avec `film_max=N`) : enregistre l'écran en images 960 × 540, 12 par seconde de jeu, à assembler en vidéo.
 

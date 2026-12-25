@@ -266,7 +266,7 @@ namespace FricFrac.Ui
                     yield return null;
                 }
                 // Le temps de calcul compte seul quand l'écran est verrouillé (Windows freine alors l'affichage).
-                long priv = System.Diagnostics.Process.GetCurrentProcess().PrivateMemorySize64;
+                long priv = UnityEngine.Profiling.Profiler.GetTotalReservedMemoryLong();
                 Debug.Log($"FRICFRAC images : {frames / 5f:F0} par seconde, pire image {worst * 1000f:F0} ms, calcul {cpu / Mathf.Max(timed, 1):F1} ms, carte graphique {gpu / Mathf.Max(timed, 1):F1} ms, mémoire {priv / 1048576} Mo (C# {System.GC.GetTotalMemory(false) / 1048576} Mo)");
             }
         }
