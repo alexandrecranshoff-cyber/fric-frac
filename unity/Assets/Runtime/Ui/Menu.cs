@@ -79,13 +79,13 @@ namespace FricFrac.Ui
             row.Put(count);
             row.Put(Ui.TextButton("+", () => { players = Mathf.Min(6, players + 1); count.text = $"{players} joueurs"; }, 30));
             var openBox = box.Put(Ui.TextButton("", null, 21));
-            void Paint() => openBox.text = (open ? "☑" : "☐") + Ui.Fr("  Plateau ouvert (tout est visible)");
+            void Paint() => openBox.text = Ui.Fr("Plateau ouvert (tout est visible) : " + (open ? "oui" : "non"));
             Paint();
             openBox.clicked += () => { open = !open; Paint(); };
             openBox.style.alignSelf = Align.Center;
             // Talents des voleurs : option hors règles du livret, gardée dans les réglages.
             var talentBox = box.Put(Ui.TextButton("", null, 21));
-            void PaintT() => talentBox.text = (View.Settings.Talents ? "☑" : "☐") + Ui.Fr("  Talents des voleurs (hors livret)");
+            void PaintT() => talentBox.text = Ui.Fr("Talents des voleurs (hors livret) : " + (View.Settings.Talents ? "oui" : "non"));
             PaintT();
             talentBox.clicked += () => { View.Settings.Talents = !View.Settings.Talents; PaintT(); };
             talentBox.style.alignSelf = Align.Center;
@@ -93,7 +93,7 @@ namespace FricFrac.Ui
             var paceBox = box.Put(Ui.TextButton("", null, 21));
             string[] paces = { "livret", "jeu", "vive" };
             string[] paceNames = { "Gardes au pas du livret (règle d'origine)", "Gardes au pas du jeu (plus dur)", "Gardes vifs (difficile)" };
-            void PaintPace() => paceBox.text = Ui.Fr("◂  " + paceNames[System.Array.IndexOf(paces, View.Settings.Pace) < 0 ? 0 : System.Array.IndexOf(paces, View.Settings.Pace)] + "  ▸");
+            void PaintPace() => paceBox.text = Ui.Fr("‹  " + paceNames[System.Array.IndexOf(paces, View.Settings.Pace) < 0 ? 0 : System.Array.IndexOf(paces, View.Settings.Pace)] + "  ›");
             PaintPace();
             paceBox.clicked += () => { int i = System.Array.IndexOf(paces, View.Settings.Pace); View.Settings.Pace = paces[(i + 1 + paces.Length) % paces.Length]; PaintPace(); };
             paceBox.style.alignSelf = Align.Center; paceBox.style.marginTop = -6;

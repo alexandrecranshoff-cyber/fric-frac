@@ -1,0 +1,4 @@
+<!-- Version navigateur : garder la physique, dont les colliders ajoutés par le code (sinon retirés à la construction). -->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule" preserve="all"/>
+</linker>

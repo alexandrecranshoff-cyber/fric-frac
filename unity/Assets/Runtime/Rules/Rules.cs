@@ -318,14 +318,17 @@ namespace FricFrac
             int cost = state.Data.Cost("grille");
             if (thief.Status != Status.Outside || !state.Plan.IsGate(gate) || state.PawnAt(gate) != null || thief.Ap < cost) return new List<Ev>();
             thief.Status = Status.Active; thief.Pos = gate; thief.Side = 0; thief.Ap -= cost;
-            return new List<Ev> { new Ev("gate") { ["id"] = thief.Id, ["to"] = gate } };
+            // Grille déjà forcée : le voleur passe sans la forcer à nouveau.
+            bool open = state.GateOpen && state.GateStaysOpen;
+            if (open) { thief.Side = 1; thief.Crossed = true; }
+            return new List<Ev> { new Ev("gate") { ["id"] = thief.Id, ["to"] = gate, ["open"] = open, ["side"] = thief.Side } };
         }
 
         public static string ExitWay(GameState state, Pawn thief)
         {
             if (thief.Status != Status.Active) return "";
             if (state.Plan.IsWall(thief.Pos)) return "mur";
-            if (state.Plan.IsGate(thief.Pos) && thief.Side == 0) return "grille";
+            if (state.Plan.IsGate(thief.Pos) && (thief.Side == 0 || state.GateOpen && state.GateStaysOpen)) return "grille";
             foreach (var id in thief.SecretPassages)
                 if (state.TouchesFurniture(thief, state.GetFurniture(id))) return "passage";
             return "";
@@ -415,7 +418,7 @@ namespace FricFrac
                 return f.Type;
             }
             if (target.Cell != thief.Pos) return "";
-            if (state.Plan.IsGate(thief.Pos)) return "grille";
+            if (state.Plan.IsGate(thief.Pos)) return state.GateOpen && state.GateStaysOpen ? "" : "grille";
             return state.Plan.OpeningType(thief.Pos);
         }
 
@@ -464,6 +467,7 @@ namespace FricFrac
             else
             {
                 NoiseRules.Emit(state, thief.Pos, noise, "effraction", events);
+                if (kind == "grille") state.GateOpen = true;
                 thief.Side = 1 - thief.Side;
                 thief.Crossed = true;
                 events[0]["side"] = thief.Side;

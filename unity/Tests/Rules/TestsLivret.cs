@@ -113,6 +113,26 @@ static partial class Tests
         t.Outfit = "chatte"; True(Talents.Has(s, t, "chatte"));
     }
 
+    static void T_grille_forcee_reste_ouverte()
+    {
+        var s = Game(Eqp(new string[0], new string[0], new string[0]));
+        Cell gate = default; foreach (var c in s.Plan.Cells()) if (s.Plan.IsGate(c)) { gate = c; break; }
+        var a = s.Thieves()[0]; a.Status = Status.Outside; a.Ap = 6;
+        Movement.ApproachGate(s, a, gate);
+        Eq(a.Side, 0, "le premier voleur se présente devant la grille fermée");
+        Eq(BreakIn.KindOf(s, a, Target.AtCell(gate)), "grille");
+        s.GateOpen = true; // forcée par le premier voleur
+        a.Pos = Cell.None; a.Status = Status.Active;
+        var b = s.Thieves()[1]; b.Status = Status.Outside; b.Ap = 6;
+        Movement.ApproachGate(s, b, gate);
+        Eq(b.Side, 1, "grille déjà forcée : le suivant passe sans la forcer");
+        Eq(BreakIn.KindOf(s, b, Target.AtCell(gate)), "", "rien à forcer");
+        s.Config["grille"] = "livret";
+        var c2 = s.Thieves()[2]; c2.Status = Status.Outside; c2.Ap = 6; b.Pos = Cell.None;
+        Movement.ApproachGate(s, c2, gate);
+        Eq(c2.Side, 0, "règle du livret en option : chacun force la grille");
+    }
+
     static void T_gardes_pas_vu_derriere_un_mur()
     {
         var s = Game(); var t = Put(Thief(s), C(17, 12)); Guards.UpdateSight(s, new List<Ev>()); False(t.Seen);

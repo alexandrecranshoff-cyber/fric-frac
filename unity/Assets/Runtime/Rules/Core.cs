@@ -381,6 +381,10 @@ namespace FricFrac
         public int TableRound = 1; public readonly List<int> Order = new List<int>(); public int TurnIndex;
         public int RoundPlayers = 1, TurnsDone, GuardStepsDone;
         public bool RondeStarted, Alarm, Over; public int MaxRounds;
+        /// Grille d'entrée forcée : elle reste ouverte pour toute la bande (choix d'Alexandre du
+        /// 25 décembre 2026 ; config « grille » = « livret » pour que chaque voleur la force lui-même).
+        public bool GateOpen;
+        public bool GateStaysOpen => !(Config != null && Config.ContainsKey("grille") && Config.S("grille") == "livret");
         public JObj Config = new JObj(); public readonly List<Command> Commands = new List<Command>();
         int nextId = 1;
 

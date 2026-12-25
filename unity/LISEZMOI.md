@@ -39,12 +39,22 @@ Autres soins apportés dans cette version :
 - Pas de manette : le jeu lit le clavier et la souris par l'ancien système d'entrées de Unity, et une manette n'aurait pas pu être vérifiée sans en brancher une.
 - Vérifié dans la version construite : 1280 × 720, 1440 × 900, 1920 × 1080 en fenêtre et en plein écran ; partie quittée puis reprise au même tour ; tour de rôle à 3 joueurs.
 
+## Choix d'Alexandre du 25 décembre
+
+- **Ambiance** : la nuit bleue reste celle du jeu (les deux autres restent au choix dans les options).
+- **Talents des voleurs** : activés par défaut (case du menu pour les couper).
+- **Grille** : forcée une fois, elle reste ouverte pour toute la bande ; les suivants la passent sans la forcer (1 point). Config `grille` = `livret` pour la règle d'origine (chacun la force). Test : `grille_forcee_reste_ouverte`.
+
+## Version navigateur
+
+Construite par `Unity -batchmode -quit -projectPath . -buildTarget WebGL -executeMethod Build.Web` dans `Builds/Web` (environ 300 Mo, gabarit plein onglet `Assets/WebGLTemplates/FricFrac`). Les navigateurs refusent WebGL depuis un fichier local : lancer `Builds/Jouer_dans_le_navigateur.bat` (petit serveur Python sur le port 8765, puis le navigateur). Sauvegarde et réglages gardés par le navigateur. Pas encore mise en ligne.
+
 ## Idées essayées le 25 décembre (gardées)
 
 - **Ouverture mise en scène** : bandes de cinéma, la caméra tourne autour de la villa endormie avec trois légendes, puis descend vers la bande à la grille. Un clic, Espace, Entrée ou Échap la passe. Désactivable dans les options.
 - **Gros plans** : la caméra s'approche pendant qu'un voleur travaille une serrure et pendant un combat, puis revient. Désactivables dans les options.
 - **Ambiance d'alerte** : à l'alarme, un éclair rouge au bord de l'image, puis les lampes de la villa montent, rougissent et s'agitent jusqu'à la fin.
-- **Talents des voleurs** (case au menu, hors règles du livret, décochée par défaut) : la Chatte retombe toujours sur ses pattes, l'Apache frappe avec +1, le Gros bras force avec une case de bruit en moins. Mesure sur 300 parties d'un pilote prudent au pas du livret : 34 % de voleurs sortis au lieu de 29 %. Test : `talents_en_option`.
+- **Talents des voleurs** (case au menu, hors règles du livret, activés depuis le choix d'Alexandre) : la Chatte retombe toujours sur ses pattes, l'Apache frappe avec +1, le Gros bras force avec une case de bruit en moins. Mesure sur 300 parties d'un pilote prudent au pas du livret : 34 % de voleurs sortis au lieu de 29 %. Test : `talents_en_option`.
 
 - **Trois ambiances** (options) : nuit bleue d'origine (par défaut), clair de lune (plus froid et plus clair), lampes à pétrole (lune basse, lampes plus vives). Seuls la lune, le ciel, l'éclat des lampes et l'étalonnage changent ; les matières d'origine ne sont pas touchées. Captures côte à côte : `Captures/ambiances_*.jpg`.
 

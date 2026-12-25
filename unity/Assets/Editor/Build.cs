@@ -43,6 +43,28 @@ public static class Build
         Debug.Log($"FRICFRAC version PC : {r.summary.result}, {r.summary.totalErrors} erreurs, {r.summary.totalSize / 1048576} Mo, {r.summary.totalTime.TotalSeconds:F0} s");
         if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 3);
     }
+
+    /// Version navigateur (WebGL) dans Builds/Web : ouvrir index.html par un petit serveur web
+    /// (les navigateurs refusent de lancer WebGL depuis un fichier local).
+    [MenuItem("FricFrac/Version navigateur")]
+    public static void Web()
+    {
+        Sync.Run();
+        Setup.Run();
+        Scene();
+        PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
+        PlayerSettings.WebGL.decompressionFallback = true;
+        PlayerSettings.WebGL.dataCaching = true;
+        PlayerSettings.WebGL.template = "PROJECT:FricFrac";
+        PlayerSettings.WebGL.memorySize = 512;
+        PlayerSettings.stripUnusedMeshComponents = false;
+        PlayerSettings.defaultWebScreenWidth = 1280;
+        PlayerSettings.defaultWebScreenHeight = 720;
+        PlayerSettings.runInBackground = true;
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { ScenePath }, locationPathName = "Builds/Web", target = BuildTarget.WebGL });
+        Debug.Log($"FRICFRAC version navigateur : {r.summary.result}, {r.summary.totalErrors} erreurs, {r.summary.totalSize / 1048576} Mo, {r.summary.totalTime.TotalSeconds:F0} s");
+        if (Application.isBatchMode) EditorApplication.Exit(r.summary.result == BuildResult.Succeeded ? 0 : 3);
+    }
 }
 
 /// Réglages d'import : normales et rugosité des matières de la villa, taille des textures.

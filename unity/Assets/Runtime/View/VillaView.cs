@@ -557,15 +557,18 @@ namespace FricFrac.View
         }
 
         /// Ouvre puis referme une porte ou la grille (la serrure est à refaire à chaque passage).
-        public System.Collections.IEnumerator Swing(Cell c, float hold = 0.9f)
+        /// stayOpen : la grille forcée reste grande ouverte pour la bande.
+        public System.Collections.IEnumerator Swing(Cell c, float hold = 0.9f, bool stayOpen = false)
         {
             if (!Leaves.TryGetValue(c, out var leaves)) yield break;
+            if (stayOpen && opened.Contains(c)) yield break;
             var start = leaves.Select(l => l.hinge.localRotation).ToList();
             for (float t = 0; t < 1f; t += Time.deltaTime / 0.45f)
             {
                 for (int i = 0; i < leaves.Count; i++) leaves[i].hinge.localRotation = start[i] * Quaternion.Euler(0, -75f * leaves[i].sign * Smooth(t), 0);
                 yield return null;
             }
+            if (stayOpen) { foreach (var kv in Leaves) if (kv.Value == leaves) opened.Add(kv.Key); yield break; }
             yield return new WaitForSeconds(hold);
             for (float t = 0; t < 1f; t += Time.deltaTime / 0.6f)
             {
@@ -574,6 +577,8 @@ namespace FricFrac.View
             }
             for (int i = 0; i < leaves.Count; i++) leaves[i].hinge.localRotation = start[i];
         }
+
+        readonly HashSet<Cell> opened = new HashSet<Cell>();
 
         static float Smooth(float t) { t = Mathf.Clamp01(t); return t * t * (3 - 2 * t); }
     }

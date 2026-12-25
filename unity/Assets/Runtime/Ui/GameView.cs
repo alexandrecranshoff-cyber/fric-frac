@@ -304,12 +304,20 @@ namespace FricFrac.Ui
 
         Cell CellUnder(Vector3 screen)
         {
+            // Le mur d'enceinte et la grille se visent à leur hauteur : leur marque dorée est sur le faîte,
+            // et le sol derrière tomberait sur la case du jardin.
+            if (cam.Ground(screen, VillaView.EnclosureHeight, out var top))
+            {
+                var pt = Geo.Plan(top); var ct = Geo.CellAt(pt);
+                var (tw, th) = State.Plan.Size;
+                if (ct.X >= 0 && ct.Y >= 0 && ct.X < tw && ct.Y < th && (Geo.Center(ct) - pt).magnitude <= 0.62f
+                    && (State.Plan.IsWall(ct) || State.Plan.IsGate(ct))) return ct;
+            }
             if (!cam.Ground(screen, 0f, out var hit)) return Cell.None;
             var p = Geo.Plan(hit);
             var c = Geo.CellAt(p);
             var (w, h) = State.Plan.Size;
             if (c.X < 0 || c.Y < 0 || c.X >= w || c.Y >= h || (Geo.Center(c) - p).magnitude > 0.62f) return Cell.None;
-            // Le mur d'enceinte se vise aussi à sa hauteur.
             return c;
         }
 
@@ -585,7 +593,7 @@ namespace FricFrac.Ui
             var list = new List<ActionInfo>();
             if (thief == null || State.Over) { overlay.Clear(Overlay.Reach); overlay.Clear(Overlay.Marks); hud.SetActions(list); return; }
             reach = TurnOptions.Reachable(State, thief);
-            foreach (var c in TurnOptions.GateCells(State, thief)) entries[c] = ("gate", $"Se présenter devant la grille : {Ui.Points(data.Cost("grille"))}, puis la forcer");
+            foreach (var c in TurnOptions.GateCells(State, thief)) entries[c] = ("gate", State.GateOpen && State.GateStaysOpen ? $"Passer la grille déjà forcée : {Ui.Points(data.Cost("grille"))}" : $"Se présenter devant la grille : {Ui.Points(data.Cost("grille"))}, puis la forcer (elle restera ouverte pour la bande)");
             foreach (var c in TurnOptions.ClimbCells(State, thief)) entries[c] = ("climb", "Monter sur le mur d'enceinte : le tour s'achève là-haut");
             foreach (var c in TurnOptions.JumpCells(State, thief)) entries[c] = ("jump", $"Sauter dans le jardin : {Ui.Points(data.Cost("saut"))}, un dé pour la réception");
             locks = TurnOptions.Locks(State, thief);
@@ -612,7 +620,7 @@ namespace FricFrac.Ui
             }
             if (TurnOptions.CanLeave(State, thief))
                 list.Add(new ActionInfo { Label = "Quitter la propriété", Kind = "leave", Hint = $"Sortir avec le butin ({Ui.Points(data.Cost("sortie"))}) : ce voleur a fini son casse." });
-            list.Add(new ActionInfo { Label = "Fin du tour  ⏎", Kind = "end", Hint = "Passer la main : les gardes avancent pendant ce temps." });
+            list.Add(new ActionInfo { Label = "Fin du tour", Kind = "end", Hint = "Passer la main : les gardes avancent pendant ce temps." });
             overlay.Paint(Overlay.Reach, cells);
             hud.SetActions(list);
             hud.SetActionsEnabled(!busy);
@@ -811,13 +819,17 @@ namespace FricFrac.Ui
                     break;
                 }
                 case "gate":
-                    hud.AddLog($"{Cap(p.Name)} se présente devant la grille.");
+                {
+                    bool through = e.Has("open") && e["open"] is bool ob && ob;
+                    hud.AddLog(through ? $"{Cap(p.Name)} passe la grille, déjà forcée." : $"{Cap(p.Name)} se présente devant la grille.");
                     Sound.Play("grille", -6f);
                     pieces.SetStatus(p.Id, Status.Active);
-                    yield return pieces.Hop(p, pieces.CellSpot(e.CellAt("to"), 0), 0.15f);
-                    pieces.SetShown(p.Id, e.CellAt("to"), 0);
+                    int gside = through ? 1 : 0;
+                    yield return pieces.Hop(p, pieces.CellSpot(e.CellAt("to"), gside), 0.15f);
+                    pieces.SetShown(p.Id, e.CellAt("to"), gside);
                     UpdateFog();
                     break;
+                }
                 case "leave":
                     hud.AddLog($"<color=#d9a441>{Cap(p.Name)} quitte la propriété avec son butin.</color>");
                     hud.Banner($"{Cap(p.Name)} est {Agree(p, "sorti")}", Ui.Accent);
@@ -858,7 +870,7 @@ namespace FricFrac.Ui
                     {
                         // Il se tourne vers la porte ou la fenêtre qu'il force, au lieu de la forcer de dos.
                         if (target.Cell != Cell.None) pieces.Face(p.Id, Geo.World(target.Cell));
-                        StartCoroutine(villa.Swing(pieces.Display[p.Id].Pos));
+                        StartCoroutine(villa.Swing(pieces.Display[p.Id].Pos, 0.9f, kind == "grille" && State.GateStaysOpen));
                     }
                     yield return pieces.Gesture(p, target.IsFurniture ? "ramasser" : "ouvrir_porte", 1.3f);
                     if (e.Has("side")) pieces.SetShown(p.Id, pieces.Display[p.Id].Pos, e.Int("side"));
