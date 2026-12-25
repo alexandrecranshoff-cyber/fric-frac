@@ -545,6 +545,25 @@ namespace FricFrac.View
             return root;
         }
 
+        Light glow;
+
+        /// Une lueur douce suit le voleur dont c'est le tour : on le lit d'un coup d'œil même sur la
+        /// pelouse sombre ou dans une pièce sans lampe, sans éclairer la pièce entière.
+        void LateUpdate()
+        {
+            if (glow == null)
+            {
+                var go = new GameObject("lueur_du_voleur");
+                go.transform.SetParent(transform, false);
+                glow = go.AddComponent<Light>();
+                glow.type = LightType.Point; glow.range = 2.6f; glow.intensity = 0f;
+                glow.color = new Color(1f, 0.86f, 0.62f); glow.shadows = LightShadows.None;
+            }
+            bool on = Current >= 0 && Nodes.TryGetValue(Current, out var node) && node.gameObject.activeInHierarchy && !hidden.Contains(Current);
+            if (on) glow.transform.position = Nodes[Current].position + new Vector3(0f, 1.9f, -0.35f);
+            glow.intensity = Mathf.MoveTowards(glow.intensity, on ? 1.6f : 0f, Time.unscaledDeltaTime * 4f);
+        }
+
         void AddRing(Pawn p, Transform node)
         {
             var kit = new MeshKit();

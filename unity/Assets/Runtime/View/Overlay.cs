@@ -25,7 +25,7 @@ namespace FricFrac.View
         {
             if (!meshes.TryGetValue(Marks, out var mf)) return;
             var mat = mf.GetComponent<MeshRenderer>().sharedMaterial;
-            float a = 0.7f + 0.3f * Mathf.Sin(Time.unscaledTime * 4f);
+            float a = 0.6f + 0.2f * Mathf.Sin(Time.unscaledTime * 2.6f);
             mat.SetColor("_Color", new Color(1f, 1f, 1f, a));
         }
 

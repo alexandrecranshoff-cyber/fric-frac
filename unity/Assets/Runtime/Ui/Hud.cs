@@ -220,28 +220,49 @@ namespace FricFrac.Ui
 
         public void SetActions(List<ActionInfo> list)
         {
-            actions.Clear(); actionButtons.Clear(); actionInfos.Clear(); actionInfos.AddRange(list);
+            actions.Clear(); actionButtons.Clear();
             int key = 0;
+            actionKeys.Clear();
             foreach (var a in list)
             {
                 var info = a;
-                key++;
+                // « Fin du tour » garde Entrée ; les autres gestes prennent 1, 2, 3…
+                if (a.Kind != "end") { key++; actionKeys.Add(info); }
                 // Chaque geste porte sa touche (1 à 9), rappelée en petit devant son nom.
-                string label = key <= 9 ? $"<size=70%><color=#d8b878>{key}</color></size>  {a.Label}" : a.Label;
+                string label = a.Label;
                 var b = Ui.BrassButton(label, () => ActionPressed?.Invoke(info), 20);
                 b.RegisterCallback<PointerEnterEvent>(_ => ActionHovered?.Invoke(info));
                 b.RegisterCallback<PointerLeaveEvent>(_ => ActionHovered?.Invoke(null));
-                actions.Add(b); actionButtons.Add(b);
+                actionButtons.Add(b);
+                // Le bouton est posé dans un cadre : la touche gravée flotte par-dessus sans déranger son texte.
+                var holder = new VisualElement { pickingMode = PickingMode.Position };
+                holder.style.position = Position.Relative;
+                holder.Add(b);
+                actions.Add(holder);
+                if (a.Kind != "end" && key <= 9)
+                {
+                    // Petite touche de clavier gravée à gauche du nom.
+                    var cap = Ui.Text(key.ToString(), 15, new Color(1f, 0.94f, 0.8f), false, true);
+                    cap.style.position = Position.Absolute; cap.style.left = 9; cap.style.top = new Length(50, LengthUnit.Percent);
+                    cap.style.translate = new Translate(0, new Length(-50, LengthUnit.Percent));
+                    cap.style.backgroundColor = new Color(0.12f, 0.08f, 0.04f, 0.75f);
+                    Ui.Pad(cap, 5, 0, 5, 1);
+                    Ui.Border(cap, 1, new Color(0.85f, 0.7f, 0.42f, 0.8f), 3);
+                    cap.pickingMode = PickingMode.Ignore;
+                    cap.style.left = 10;
+                    holder.Add(cap);
+                    b.style.paddingLeft = 40;
+                }
             }
         }
 
         /// Geste choisi au clavier (1 à 9).
         public void PressAction(int i)
         {
-            if (i < 0 || i >= actionButtons.Count || !actionButtons[i].enabledSelf) return;
-            ActionPressed?.Invoke(actionInfos[i]);
+            if (i < 0 || i >= actionKeys.Count || actionButtons.Count == 0 || !actionButtons[0].enabledSelf) return;
+            ActionPressed?.Invoke(actionKeys[i]);
         }
-        readonly List<ActionInfo> actionInfos = new List<ActionInfo>();
+        readonly List<ActionInfo> actionKeys = new List<ActionInfo>();
 
         public void SetActionsEnabled(bool on)
         {
@@ -659,13 +680,11 @@ namespace FricFrac.Ui
         float fpsTime; int fpsFrames;
         void Update()
         {
-            // Carnet : une ligne qui ne tient plus en entier sous le titre est cachée, au lieu d'être coupée.
-            if (logLines != null && logLines.childCount > 0)
+            // Carnet : une ligne qui ne tient plus en entier sous le titre sort du carnet (au lieu d'être
+            // coupée ou de laisser un blanc), les suivantes remontent.
+            if (logLines != null && logLines.childCount > 0 && !LogFolded)
                 foreach (var line in logLines.Children())
-                {
-                    var v = line.layout.y >= -0.5f ? UnityEngine.UIElements.Visibility.Visible : UnityEngine.UIElements.Visibility.Hidden;
-                    if (line.style.visibility != v) line.style.visibility = v;
-                }
+                    if (line.resolvedStyle.display == DisplayStyle.Flex && line.layout.y < -0.5f) line.style.display = DisplayStyle.None;
             if (!View.Settings.ShowFps) { if (fps.text != "") fps.text = ""; return; }
             fpsTime += Time.unscaledDeltaTime; fpsFrames++;
             if (fpsTime >= 0.5f) { fps.text = $"{fpsFrames / fpsTime:F0} images/s"; fpsTime = 0; fpsFrames = 0; }

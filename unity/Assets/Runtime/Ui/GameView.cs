@@ -1052,8 +1052,9 @@ namespace FricFrac.Ui
                 if (total > record && total > 0) lines.Add(("<color=#a8431f>Nouveau record de la bande !</color>", 26, true));
                 else if (record > 0) lines.Add(($"<color=#6e5c45>Record de la bande : {Ui.Money(record)} F</color>", 19, true));
             }
-            var path = SaveFilm();
-            if (path != "") lines.Add(($"<color=#6e5c45>Casse enregistré (graine {seed}) : {path}</color>", 15, true));
+            // Les parties d'essai (auto, capture) ne remplissent pas le dossier des casses du joueur.
+            var path = autoFolder == "" && Main.Arg("capture") == "" || Main.Has("sauver") ? SaveFilm() : "";
+            if (path != "") lines.Add(($"<color=#6e5c45>Casse enregistré dans le dossier des casses (graine {seed}), rejouable à l'identique.</color>", 15, true));
             if (File.Exists(Main.AutosavePath)) File.Delete(Main.AutosavePath);
             hud.ShowEnd(lines);
         }
@@ -1075,7 +1076,7 @@ namespace FricFrac.Ui
 
         void Autosave()
         {
-            if (State == null || State.Over || autoTurns > 0) return;
+            if (State == null || State.Over || autoTurns > 0 && !Main.Has("sauver")) return;
             try
             {
                 var o = new JObj
