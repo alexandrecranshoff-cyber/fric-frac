@@ -152,17 +152,31 @@ namespace FricFrac.Ui
         void BuildLog()
         {
             log = Ui.WoodPanel(20, 0.9f);
-            log.style.position = Position.Absolute; log.style.right = 16; log.style.top = 120; log.style.maxHeight = 1080 - 120 - 190;
+            log.style.position = Position.Absolute; log.style.right = 16; log.style.top = 120; log.style.maxHeight = 400;
             log.style.width = 380;
             game.Add(log);
             var head = log.Put(Ui.Row());
             head.style.justifyContent = Justify.SpaceBetween;
             head.Put(Ui.Text("Carnet du casse", 24, Ui.Accent, true, true));
+            logFold = head.Put(Ui.Text("▾", 22, Ui.Dim));
             head.style.flexShrink = 0; head.style.marginBottom = 6;
+            // Un clic sur le titre (ou la touche L) replie le carnet : la maquette reprend toute la place.
+            head.RegisterCallback<ClickEvent>(_ => ToggleLog());
             logLines = log.Put(Ui.Column(4));
             logLines.style.flexShrink = 1; logLines.style.minHeight = 0;
             logLines.style.justifyContent = Justify.FlexEnd;
             logLines.style.overflow = Overflow.Hidden;
+        }
+
+        Label logFold;
+        public bool LogFolded { get; private set; }
+
+        public void ToggleLog()
+        {
+            LogFolded = !LogFolded;
+            Ui.Show(logLines, !LogFolded);
+            logFold.text = LogFolded ? "▸" : "▾";
+            log.style.opacity = LogFolded ? 0.85f : 1f;
         }
 
         public void AddLog(string rich)
@@ -194,6 +208,9 @@ namespace FricFrac.Ui
             actions.style.justifyContent = Justify.Center;
             actions.style.flexWrap = Wrap.Wrap;
             actions.style.maxWidth = 1300;
+            // Les gestes s'effacent pendant que la partie joue (marche, gardes, dés) et reviennent ensuite.
+            actions.style.transitionProperty = new List<StylePropertyName> { new StylePropertyName("opacity") };
+            actions.style.transitionDuration = new List<TimeValue> { new TimeValue(0.25f, TimeUnit.Second) };
             speedHint = Ui.Text("Espace enfoncée : accélérer · F1 : aide", 15, Ui.Dim);
             speedHint.style.position = Position.Absolute; speedHint.style.right = 20; speedHint.style.bottom = 8;
             game.Add(speedHint);
@@ -203,18 +220,34 @@ namespace FricFrac.Ui
 
         public void SetActions(List<ActionInfo> list)
         {
-            actions.Clear(); actionButtons.Clear();
+            actions.Clear(); actionButtons.Clear(); actionInfos.Clear(); actionInfos.AddRange(list);
+            int key = 0;
             foreach (var a in list)
             {
                 var info = a;
-                var b = Ui.BrassButton(a.Label, () => ActionPressed?.Invoke(info), 20);
+                key++;
+                // Chaque geste porte sa touche (1 à 9), rappelée en petit devant son nom.
+                string label = key <= 9 ? $"<size=70%><color=#d8b878>{key}</color></size>  {a.Label}" : a.Label;
+                var b = Ui.BrassButton(label, () => ActionPressed?.Invoke(info), 20);
                 b.RegisterCallback<PointerEnterEvent>(_ => ActionHovered?.Invoke(info));
                 b.RegisterCallback<PointerLeaveEvent>(_ => ActionHovered?.Invoke(null));
                 actions.Add(b); actionButtons.Add(b);
             }
         }
 
-        public void SetActionsEnabled(bool on) { foreach (var b in actionButtons) b.SetEnabled(on); }
+        /// Geste choisi au clavier (1 à 9).
+        public void PressAction(int i)
+        {
+            if (i < 0 || i >= actionButtons.Count || !actionButtons[i].enabledSelf) return;
+            ActionPressed?.Invoke(actionInfos[i]);
+        }
+        readonly List<ActionInfo> actionInfos = new List<ActionInfo>();
+
+        public void SetActionsEnabled(bool on)
+        {
+            foreach (var b in actionButtons) b.SetEnabled(on);
+            actions.style.opacity = on ? 1f : 0.12f;
+        }
 
         // --- Bandeau, message bref ---
 
@@ -456,6 +489,10 @@ namespace FricFrac.Ui
                 Ui.Show(l, true);
                 l.text = Ui.Fr(tags[i].Text);
                 l.style.color = tags[i].Color;
+                // Un meuble déjà vidé s'efface à demi : l'œil va aux meubles encore à fouiller.
+                bool faint = tags[i].Color == Ui.Dim;
+                l.style.opacity = faint ? 0.55f : 1f;
+                l.style.fontSize = faint ? 14 : 17;
                 l.style.left = p.x; l.style.top = p.y;
                 l.style.translate = new Translate(new Length(-50, LengthUnit.Percent), new Length(-100, LengthUnit.Percent));
             }
@@ -519,7 +556,7 @@ namespace FricFrac.Ui
                 "<b>Gardes</b> : un garde qui entre dans la pièce d'un voleur le voit et le poursuit jusqu'à l'arrêter. Le mur d'enceinte est le seul refuge ; on peut aussi l'attaquer quand il arrive.",
                 "<b>Brouillard</b> : vous ne voyez que les pièces où se tiennent vos voleurs. Un garde hors de vue s'entend à 6 cases (12 en alerte) : sa silhouette bleue marque sa dernière place connue.",
                 "<b>Caméra</b> : clic droit glissé pour tourner, molette pour le zoom, flèches ou ZQSD pour se déplacer, A et E pour un sixième de tour, Début pour la vue de départ.",
-                "<b>Entrée</b> : fin du tour · <b>Espace</b> enfoncée : accélérer le film · <b>Échap</b> : pause · <b>F1</b> : cette aide.",
+                "<b>Entrée</b> : fin du tour · <b>1 à 9</b> : gestes · <b>Tab</b> : voleur suivant · <b>L</b> : carnet · <b>Espace</b> enfoncée : accélérer le film · <b>Échap</b> : pause · <b>F1</b> : cette aide.",
             })
                 col.Put(Ui.Text(line, 19, Ui.Ink));
             var close = col.Put(Ui.BrassButton("Compris", () => Ui.Show(helpPanel, false), 20));

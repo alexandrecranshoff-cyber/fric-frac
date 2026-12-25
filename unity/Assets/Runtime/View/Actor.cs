@@ -43,8 +43,40 @@ namespace FricFrac.View
             return a;
         }
 
+        readonly Dictionary<string, float> gait = new Dictionary<string, float>();
+
+        /// Vitesse d'avance naturelle d'une marche jouée à 1 (unités par seconde), mesurée sur le pied
+        /// gauche : son recul pendant l'appui, fois le nombre de cycles du clip. 0 pour un clip sur place.
+        public float NaturalSpeed(string clip) => gait.TryGetValue(clip, out var v) ? v : 0f;
+
+        public static float MeasureGait(GameObject model, AnimationClip clip)
+        {
+            Transform foot = null, hips = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>()) { if (t.name == "LeftFoot") foot = t; if (t.name == "Hips") hips = t; }
+            if (foot == null || hips == null || clip.length <= 0f) return 0f;
+            int n = Mathf.Max(60, Mathf.CeilToInt(clip.length * 40f));
+            var z = new float[n + 1];
+            float min = 1e9f, max = -1e9f, mean = 0f;
+            for (int i = 0; i <= n; i++)
+            {
+                clip.SampleAnimation(model, clip.length * i / n);
+                z[i] = model.transform.InverseTransformPoint(foot.position).z - model.transform.InverseTransformPoint(hips.position).z;
+                min = Mathf.Min(min, z[i]); max = Mathf.Max(max, z[i]); mean += z[i];
+            }
+            mean /= n + 1;
+            float range = max - min;
+            if (range < 0.2f) return 0f;
+            int changes = 0;
+            for (int i = 1; i <= n; i++) if ((z[i] - mean) * (z[i - 1] - mean) < 0f) changes++;
+            float cycles = Mathf.Max(1f, changes * 0.5f);
+            return cycles * 2f * range / clip.length;
+        }
+
         void Setup(AnimationClip[] all)
         {
+            // Foulée des boucles qui avancent, mesurée avant que le graphe ne prenne la main sur la pose.
+            foreach (var c in all)
+                if (c != null && Loops.Contains(c.name) && !gait.ContainsKey(c.name)) gait[c.name] = MeasureGait(Model, c);
             var animator = Model.GetComponent<Animator>() ?? Model.AddComponent<Animator>();
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
@@ -85,6 +117,12 @@ namespace FricFrac.View
             Current = clip;
             if (instant)
                 for (int j = 0; j < weights.Count; j++) { weights[j] = j == i ? 1f : 0f; mixer.SetInputWeight(j, weights[j]); }
+        }
+
+        /// Change la vitesse du clip en cours sans le reprendre.
+        public void SetSpeed(float speed)
+        {
+            if (index.TryGetValue(Current, out var i)) clips[i].SetSpeed(speed);
         }
 
         /// Revient à l'attente, sauf s'il guette déjà.

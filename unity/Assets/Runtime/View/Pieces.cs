@@ -22,7 +22,7 @@ namespace FricFrac.View
     /// des gardes perdus de vue. Ne lit l'état que pour le montrer.
     public sealed class Pieces : MonoBehaviour
     {
-        public const float WalkSeconds = 0.42f, GuardStepSeconds = 0.26f, BedTop = 0.5f, StretchMax = 1.45f;
+        public const float WalkSeconds = 0.5f, GuardStepSeconds = 0.42f, BedTop = 0.5f, StretchMax = 1.45f;
         static readonly Dictionary<string, (float h, Vector2 size)> Look = new Dictionary<string, (float, Vector2)>
         {
             { "secretaire", (1.15f, new Vector2(0.82f, 0.55f)) }, { "coffre_fort", (0.85f, new Vector2(0.66f, 0.62f)) },
@@ -208,25 +208,62 @@ namespace FricFrac.View
 
         // --- Animations (coroutines) ---
 
-        /// Fait marcher un voleur le long d'un chemin de cases ; la case montrée suit chaque pas.
+        /// Fait marcher un voleur le long d'un chemin de cases ; la case montrée suit chaque pas. Le pion suit
+        /// une courbe lisse (Catmull-Rom) passant par les cases, à vitesse constante, et se tourne peu à peu
+        /// dans le sens de la marche ; l'animation est jouée à la vitesse qui colle les pieds au sol.
         public IEnumerator Walk(Pawn p, Cell from, List<Cell> path, System.Action<Cell> stepped = null)
         {
             var node = Nodes[p.Id];
             hidden.Remove(p.Id);
             ApplyVisible(p);
             Actors.TryGetValue(p.Id, out var a);
-            a?.Play(a.Has("marche_furtive") ? "marche_furtive" : "attente");
+            var pts = new List<Vector3> { node.position };
+            var sides = new List<int>();
             var previous = from;
             foreach (var cell in path)
             {
                 int side = Movement.SideAfter(state, previous, cell);
-                var goal = CellSpot(cell, side);
-                yield return Glide(node, goal, WalkSeconds, 0f);
-                SetShown(p.Id, cell, side);
-                stepped?.Invoke(cell);
+                pts.Add(CellSpot(cell, side)); sides.Add(side);
                 previous = cell;
             }
+            if (a != null)
+            {
+                string clip = a.Has("marche_accroupie") ? "marche_accroupie" : a.Has("marche_furtive") ? "marche_furtive" : "attente";
+                a.Play(clip, GaitSpeed(a, clip, 1f / WalkSeconds));
+            }
+            for (int i = 0; i + 1 < pts.Count; i++)
+            {
+                Vector3 p0 = pts[Mathf.Max(i - 1, 0)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Mathf.Min(i + 2, pts.Count - 1)];
+                float seg = WalkSeconds * Mathf.Max(0.35f, Vector3.Distance(p1, p2));
+                for (float t = 0; t < 1f; t += Time.deltaTime / seg)
+                {
+                    var pos = CatmullRom(p0, p1, p2, p3, t);
+                    var ahead = CatmullRom(p0, p1, p2, p3, Mathf.Min(1f, t + 0.08f)) - pos; ahead.y = 0;
+                    if (ahead.sqrMagnitude < 1e-6f) { ahead = p2 - p1; ahead.y = 0; }
+                    if (ahead.sqrMagnitude > 1e-6f)
+                        node.rotation = Quaternion.Slerp(node.rotation, Quaternion.LookRotation(ahead), 1f - Mathf.Exp(-14f * Time.deltaTime));
+                    node.position = pos;
+                    yield return null;
+                }
+                node.position = p2;
+                SetShown(p.Id, path[i], sides[i]);
+                stepped?.Invoke(path[i]);
+            }
             a?.Idle();
+        }
+
+        static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float t)
+        {
+            float t2 = t * t, t3 = t2 * t;
+            return 0.5f * (2f * p1 + (p2 - p0) * t + (2f * p0 - 5f * p1 + 4f * p2 - p3) * t2 + (3f * p1 - p0 - 3f * p2 + p3) * t3);
+        }
+
+        /// Vitesse de lecture d'une marche pour qu'elle avance de « speed » unités par seconde, bornée
+        /// pour rester naturelle (un pas trop vif ou trop lent se voit plus qu'un léger glissement).
+        static float GaitSpeed(Actor a, string clip, float speed)
+        {
+            float natural = a.NaturalSpeed(clip);
+            return natural > 0.05f ? Mathf.Clamp(speed / natural, 0.6f, 3.2f) : 1f;
         }
 
         /// Saut ou escalade : un bond vers l'arrivée.
@@ -268,7 +305,8 @@ namespace FricFrac.View
             if (Actors.TryGetValue(g.Id, out var a))
             {
                 var clip = run ? "course" : "ronde";
-                if (a.Current != clip) a.Play(clip);
+                float rate = GaitSpeed(a, clip, 1f / (GuardStepSeconds * (run ? 0.7f : 1f)));
+                if (a.Current != clip) a.Play(clip, rate); else a.SetSpeed(rate);
             }
             yield return Glide(node, goal, GuardStepSeconds * (run ? 0.7f : 1f), 0f);
             StartCoroutine(GuardRest(g.Id));

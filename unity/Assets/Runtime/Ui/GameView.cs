@@ -170,6 +170,7 @@ namespace FricFrac.Ui
             if (pieces != null) villa.ClearTrees(pieces.Nodes.Values.Where(n => n.gameObject.activeSelf).Select(n => n.position));
             if (Input.GetKeyDown(KeyCode.Escape)) Escape();
             if (Input.GetKeyDown(KeyCode.F1)) hud.ToggleHelp();
+            if (Input.GetKeyDown(KeyCode.L) && !paused) hud.ToggleLog();
             bool fast = Input.GetKey(KeyCode.Space) && !paused;
             if (autoTurns == 0) Time.timeScale = paused ? 0f : fast && busy ? 3f : 1f;
             if (busy && (Input.GetMouseButtonDown(0) || Input.GetKeyDown(KeyCode.Space))) hud.DiceSkip = true;
@@ -180,6 +181,9 @@ namespace FricFrac.Ui
             UpdateTags();
             if (State.Over || busy || paused || hud.PassOpen || autoTurns > 0) return;
             if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) { EndTurn(); return; }
+            for (int k = 0; k < 9; k++)
+                if (Input.GetKeyDown(KeyCode.Alpha1 + k) || Input.GetKeyDown(KeyCode.Keypad1 + k)) { hud.PressAction(k); return; }
+            if (Input.GetKeyDown(KeyCode.Tab)) FocusNextThief();
             if (breakLock >= 0)
             {
                 if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.Minus) || Input.GetKeyDown(KeyCode.KeypadMinus)) hud.NudgeBreak(-1);
@@ -190,6 +194,17 @@ namespace FricFrac.Ui
             if (Input.GetMouseButtonDown(0)) pressAt = mouse;
             if (Input.GetMouseButtonUp(0) && (mouse - pressAt).magnitude < 6f) Click(CellUnder(mouse));
             if (Input.GetMouseButtonUp(1) && breakLock >= 0) CancelBreak();
+        }
+
+        int tabCursor = -1;
+
+        /// Tab : la caméra passe d'un voleur encore dans la partie au suivant (le voleur actif d'abord).
+        void FocusNextThief()
+        {
+            var list = State.Thieves().Where(p => p.Status != Status.Arrested && p.Status != Status.Escaped && p.Status != Status.Dead).ToList();
+            if (list.Count == 0) return;
+            tabCursor = (tabCursor + 1) % list.Count;
+            Focus(list[tabCursor]);
         }
 
         void Escape()
