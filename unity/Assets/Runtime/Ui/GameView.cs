@@ -753,6 +753,12 @@ namespace FricFrac.Ui
                     if (autoFolder != "" && autoVisited.Add("des")) StartCoroutine(SnapLater("des", 0.85f));
                     yield return hud.ShowDice(roll.Faces, $"Butin : {roll.Total}", gain ? $"<color=#d9a441>{text}</color>" : text);
                     hud.AddLog($"Butin ({roll.Total}) : {(gain ? $"<color=#d9a441>{text}</color>" : text)}");
+                    if (gain && (openBoard || pieces.IsVisible(p.Id)))
+                    {
+                        var o = data.Butin.O("objets").O(entry.S("objet"));
+                        hud.FloatText(pieces.PositionOf(p.Id), $"+ {Ui.Money(o.I("valeur"))} F", Ui.Accent);
+                        if (autoFolder != "" && autoVisited.Add("gain")) StartCoroutine(SnapLater("gain", 0.5f));
+                    }
                     break;
                 }
                 case "alarm_bell":
@@ -1023,6 +1029,13 @@ namespace FricFrac.Ui
                 lines.Add(($"Butin de la bande : {Ui.Money(total)} F   {stars}", 34, true));
                 var paliers = data.Regles.O("solo").A("paliers").Select(x => Ui.Money(Json.ToInt(x)) + " F");
                 lines.Add(($"<color=#6e5c45>Paliers : {string.Join(" · ", paliers)}</color>", 19, true));
+                // Record de la bande, par mode et par allure des gardes (pas gardé pendant les essais).
+                var pace = State.Config.ContainsKey("allure") ? State.Config.S("allure") : "jeu";
+                var key = $"record_{mode}_{pace}";
+                int record = PlayerPrefs.GetInt(key, 0);
+                if (autoFolder == "" && Main.Arg("capture") == "" && total > record) { PlayerPrefs.SetInt(key, total); }
+                if (total > record && total > 0) lines.Add(("<color=#a8431f>Nouveau record de la bande !</color>", 26, true));
+                else if (record > 0) lines.Add(($"<color=#6e5c45>Record de la bande : {Ui.Money(record)} F</color>", 19, true));
             }
             var path = SaveFilm();
             if (path != "") lines.Add(($"<color=#6e5c45>Casse enregistré (graine {seed}) : {path}</color>", 15, true));

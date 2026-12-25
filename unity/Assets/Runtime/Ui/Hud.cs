@@ -387,6 +387,39 @@ namespace FricFrac.Ui
             l.RemoveFromHierarchy();
         }
 
+        /// Texte qui monte et s'efface au-dessus d'un pion (butin gagné, par exemple).
+        public void FloatText(Vector3 world, string text, Color color) => StartCoroutine(FloatRun(world, text, color));
+
+        IEnumerator FloatRun(Vector3 world, string text, Color color)
+        {
+            var l = Ui.Text(text, 38, color, true, true);
+            l.style.position = Position.Absolute;
+            l.style.unityFontStyleAndWeight = FontStyle.Bold;
+            l.style.backgroundColor = new Color(0.06f, 0.04f, 0.02f, 0.82f);
+            Ui.Pad(l, 14, 4, 14, 6);
+            Ui.Border(l, 2, color, 8);
+            l.style.textShadow = new TextShadow { offset = new Vector2(0, 2), blurRadius = 5, color = new Color(0, 0, 0, 0.95f) };
+            l.style.whiteSpace = WhiteSpace.NoWrap;
+            l.pickingMode = PickingMode.Ignore;
+            tagLayer.Add(l);
+            const float seconds = 2.2f;
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                var panel = root.panel;
+                if (Cam != null && panel != null)
+                {
+                    l.BringToFront();
+                    var sp = Cam.WorldToScreenPoint(world + Vector3.up * (2.8f + 0.9f * t / seconds));
+                    var p = RuntimePanelUtils.ScreenToPanel(panel, new Vector2(sp.x, Screen.height - sp.y));
+                    l.style.left = p.x; l.style.top = p.y;
+                    l.style.opacity = t < 0.2f ? t / 0.2f : Mathf.Clamp01((seconds - t) / 0.6f);
+                    l.style.translate = new Translate(new Length(-50, LengthUnit.Percent), new Length(-100, LengthUnit.Percent));
+                }
+                yield return null;
+            }
+            l.RemoveFromHierarchy();
+        }
+
         // --- Étiquettes sur la maquette ---
 
         public void SetTags(List<Tag> tags)
